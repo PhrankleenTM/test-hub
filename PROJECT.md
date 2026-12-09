@@ -12,13 +12,13 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-09
-- Last completed step: Phase 1 auth and workspaces. Admin signup, taker signup, login, logout, session restore, workspace lookup, protected routes and auth pages.
-- Currently working on: nothing, waiting for approval to start Phase 2
+- Last completed step: Phase 2 test and question management. Admin test CRUD, question CRUD with options, reorder, publish and close validation, and the admin dashboard, test editor and question editor pages.
+- Currently working on: nothing, waiting for approval to start Phase 3
 
 ## 3. Next Steps
 
-1. Approve Phase 2: test and question management (admin).
-2. Build test CRUD, question CRUD with options, reorder, publish and close, plus the admin dashboard, test editor and question editor.
+1. Approve Phase 3: taking tests (taker).
+2. Build the taker dashboard, instructions page, start or resume attempt, attempt loading, autosave, timer, submit with auto-marking and tab-switch events.
 
 ## 4. Tech Stack
 
@@ -65,6 +65,8 @@ CBT/
       routes/
         auth.routes.ts  <- signup, login, logout, me
         workspace.routes.ts <- public workspace lookup
+        tests.routes.ts <- admin test CRUD, publish, close
+        questions.routes.ts <- admin question CRUD, move
       services/         <- empty for now
       utils/
         slug.ts         <- makes workspace slugs
@@ -79,14 +81,17 @@ CBT/
       api/
         client.ts       <- one fetch wrapper
         auth.api.ts     <- auth calls
+        tests.api.ts    <- admin test calls
+        questions.api.ts <- admin question calls
       context/
         AuthContext.tsx <- who is logged in
       components/
         layout/ProtectedRoute.tsx
         ui/Button.tsx, Input.tsx, ErrorMessage.tsx
+        admin/TestSettingsForm.tsx, AdminQuestionList.tsx, QuestionForm.tsx
       pages/
         public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage
-        admin/AdminDashboardPage.tsx
+        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx
         taker/TakerDashboardPage.tsx
         NotFoundPage.tsx
       types/index.ts    <- shared types
@@ -103,8 +108,9 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Taker signup under a workspace | Done | `auth.routes.ts`, `TakerSignupPage.tsx` |
 | Workspace public page and lookup | Done | `workspace.routes.ts`, `WorkspaceHomePage.tsx` |
 | Role protected pages | Done | `ProtectedRoute.tsx` |
-| Admin dashboard with workspace link | Done (basic) | `AdminDashboardPage.tsx` |
-| Tests and questions | Not started | Phase 2 |
+| Admin dashboard with workspace link | Done | `AdminDashboardPage.tsx` |
+| Test CRUD, publish, close | Done | `server/src/routes/tests.routes.ts`, `client/src/pages/admin/TestEditorPage.tsx` |
+| Question CRUD, reorder, options | Done | `server/src/routes/questions.routes.ts`, `QuestionEditorPage.tsx` |
 | Taking tests | Not started | Phase 3 |
 | Results and grading | Not started | Phase 4 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
@@ -126,6 +132,18 @@ Tables: workspaces, users, tests, questions, options, attempts, answers, email_t
 | POST | `/api/auth/logout` | Done | Clears the cookie |
 | GET | `/api/auth/me` | Done | Current user and workspace |
 | GET | `/api/workspaces/:slug` | Done | Public workspace name and slug |
+| GET | `/api/admin/tests` | Done | List tests with question and attempt counts |
+| POST | `/api/admin/tests` | Done | Create a draft test |
+| GET | `/api/admin/tests/:testId` | Done | Test with questions and options |
+| PUT | `/api/admin/tests/:testId` | Done | Update settings (locked fields after publish) |
+| DELETE | `/api/admin/tests/:testId` | Done | Delete a draft test with no attempts |
+| POST | `/api/admin/tests/:testId/publish` | Done | Validate questions and publish |
+| POST | `/api/admin/tests/:testId/close` | Done | Close a published test |
+| POST | `/api/admin/tests/:testId/questions` | Done | Add a question with options |
+| GET | `/api/admin/questions/:questionId` | Done | One question for the editor |
+| PUT | `/api/admin/questions/:questionId` | Done | Update a question and replace options |
+| DELETE | `/api/admin/questions/:questionId` | Done | Delete and close the position gap |
+| POST | `/api/admin/questions/:questionId/move` | Done | Move a question up or down |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -176,6 +194,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 None yet.
 
 ## 14. Change Log
+
+### 2026-12-09 Phase 2: test and question management
+- What changed: Added admin test CRUD with publish and close validation, question CRUD with options, reordering and position maintenance. Added the admin dashboard test list and create form, the test editor and the question editor. Tested the API end to end.
+- Files touched: `server/src/{app.ts, routes/tests.routes.ts, routes/questions.routes.ts, utils/validators.ts}`, `client/src/{App.tsx, types/index.ts, api/tests.api.ts, api/questions.api.ts, components/admin/*, pages/admin/*}`.
+- Approved by owner: yes
 
 ### 2026-12-09 Phase 1: auth and workspaces
 - What changed: Added auth API (admin signup, taker signup, login, logout, me), public workspace lookup, Zod validation, JWT cookie auth, role middleware, error handler. Added client auth context, fetch wrapper, protected routes and all auth pages. Tested every endpoint and the error codes.

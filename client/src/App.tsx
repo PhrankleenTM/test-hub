@@ -8,6 +8,8 @@ import { WorkspaceHomePage } from './pages/public/WorkspaceHomePage';
 import { TakerSignupPage } from './pages/public/TakerSignupPage';
 import { TakerLoginPage } from './pages/public/TakerLoginPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { TestEditorPage } from './pages/admin/TestEditorPage';
+import { QuestionEditorPage } from './pages/admin/QuestionEditorPage';
 import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -23,6 +25,9 @@ function App() {
 
       <Route element={<ProtectedRoute role="admin" />}>
         <Route path="/admin" element={<AdminDashboardPage />} />
+        <Route path="/admin/tests/:testId" element={<TestEditorPage />} />
+        <Route path="/admin/tests/:testId/questions/new" element={<QuestionEditorPage />} />
+        <Route path="/admin/questions/:questionId/edit" element={<QuestionEditorPage />} />
       </Route>
 
       <Route element={<ProtectedRoute role="test_taker" />}>

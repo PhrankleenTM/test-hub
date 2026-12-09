@@ -1,0 +1,286 @@
+// admin test routes
+import { Router } from 'express';
+import { query } from '../db';
+import { requireAuth } from '../middleware/requireAuth';
+import { requireRole } from '../middleware/requireRole';
+import { AppError } from '../middleware/errorHandler';
+import {
+  idSchema,
+  testCreateSchema,
+  testUpdateSchema,
+  validate,
+} from '../utils/validators';
+
+export const adminTestsRouter = Router();
+
+adminTestsRouter.use(requireAuth, requireRole('owner', 'admin'));
+
+type Row = Record<string, unknown>;
+
+// picks test fields for json
+function toTest(row: Row) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    instructions: row.instructions,
+    durationMinutes: row.duration_minutes,
+    passMarkPercent: row.pass_mark_percent,
+    maxAttempts: row.max_attempts,
+    shuffleQuestions: row.shuffle_questions,
+    shuffleOptions: row.shuffle_options,
+    showResultImmediately: row.show_result_immediately,
+    resultsReleased: row.results_released,
+    availableFrom: row.available_from,
+    availableUntil: row.available_until,
+    status: row.status,
+    questionCount: row.question_count === undefined ? undefined : Number(row.question_count),
+    attemptCount: row.attempt_count === undefined ? undefined : Number(row.attempt_count),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+// finds one test in the workspace
+async function findTest(testId: string, workspaceId: string) {
+  const result = await query('SELECT * FROM tests WHERE id = $1 AND workspace_id = $2', [
+    testId,
+    workspaceId,
+  ]);
+  if (!result.rows[0]) {
+    throw new AppError(404, 'Test not found');
+  }
+  return result.rows[0];
+}
+
+// list tests with counts
+adminTestsRouter.get('/', async (req, res) => {
+  const result = await query(
+    `SELECT t.*,
+       (SELECT count(*) FROM questions q WHERE q.test_id = t.id) AS question_count,
+       (SELECT count(*) FROM attempts a WHERE a.test_id = t.id) AS attempt_count
+     FROM tests t
+     WHERE t.workspace_id = $1
+     ORDER BY t.created_at DESC`,
+    [req.user!.workspaceId]
+  );
+
+  res.json(result.rows.map(toTest));
+});
+
+// create a draft test
+adminTestsRouter.post('/', async (req, res) => {
+  const body = validate(testCreateSchema, req.body);
+  const result = await query(
+    `INSERT INTO tests (workspace_id, created_by, title, description, instructions,
+       duration_minutes, pass_mark_percent, max_attempts, shuffle_questions, shuffle_options,
+       show_result_immediately, available_from, available_until)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+     RETURNING *`,
+    [
+      req.user!.workspaceId,
+      req.user!.userId,
+      body.title,
+      body.description || null,
+      body.instructions || null,
+      body.durationMinutes,
+      body.passMarkPercent,
+      body.maxAttempts,
+      body.shuffleQuestions,
+      body.shuffleOptions,
+      body.showResultImmediately,
+      body.availableFrom || null,
+      body.availableUntil || null,
+    ]
+  );
+
+  res.status(201).json(toTest(result.rows[0]));
+});
+
+// one test with questions and options
+adminTestsRouter.get('/:testId', async (req, res) => {
+  const testId = validate(idSchema, req.params.testId);
+  const test = await findTest(testId, req.user!.workspaceId);
+
+  const questionsResult = await query(
+    'SELECT * FROM questions WHERE test_id = $1 ORDER BY position',
+    [testId]
+  );
+  const optionsResult = await query(
+    `SELECT o.* FROM options o JOIN questions q ON q.id = o.question_id
+     WHERE q.test_id = $1 ORDER BY o.position`,
+    [testId]
+  );
+
+  const questions = questionsResult.rows.map((question) => ({
+    id: question.id,
+    testId: question.test_id,
+    type: question.type,
+    questionText: question.question_text,
+    marks: Number(question.marks),
+    position: question.position,
+    modelAnswer: question.model_answer,
+    explanation: question.explanation,
+    options: optionsResult.rows
+      .filter((option) => option.question_id === question.id)
+      .map((option) => ({
+        id: option.id,
+        optionText: option.option_text,
+        isCorrect: option.is_correct,
+        position: option.position,
+      })),
+  }));
+
+  res.json({ ...toTest(test), questions });
+});
+
+// update test settings
+adminTestsRouter.put('/:testId', async (req, res) => {
+  const testId = validate(idSchema, req.params.testId);
+  const body = validate(testUpdateSchema, req.body);
+  const existing = await findTest(testId, req.user!.workspaceId);
+
+  // questions and duration are locked after publishing
+  if (existing.status !== 'draft') {
+    const lockedFields = [
+      'durationMinutes',
+      'passMarkPercent',
+      'maxAttempts',
+      'shuffleQuestions',
+      'shuffleOptions',
+    ];
+    const usedLockedField = lockedFields.find((field) => body[field as keyof typeof body] !== undefined);
+    if (usedLockedField) {
+      throw new AppError(403, 'Questions and duration are locked after publishing');
+    }
+  }
+
+  const next = {
+    title: body.title ?? existing.title,
+    description: body.description !== undefined ? body.description : existing.description,
+    instructions: body.instructions !== undefined ? body.instructions : existing.instructions,
+    durationMinutes: body.durationMinutes ?? existing.duration_minutes,
+    passMarkPercent: body.passMarkPercent ?? existing.pass_mark_percent,
+    maxAttempts: body.maxAttempts ?? existing.max_attempts,
+    shuffleQuestions: body.shuffleQuestions ?? existing.shuffle_questions,
+    shuffleOptions: body.shuffleOptions ?? existing.shuffle_options,
+    showResultImmediately: body.showResultImmediately ?? existing.show_result_immediately,
+    availableFrom:
+      body.availableFrom !== undefined ? body.availableFrom : existing.available_from,
+    availableUntil:
+      body.availableUntil !== undefined ? body.availableUntil : existing.available_until,
+  };
+
+  const result = await query(
+    `UPDATE tests SET title=$1, description=$2, instructions=$3, duration_minutes=$4,
+       pass_mark_percent=$5, max_attempts=$6, shuffle_questions=$7, shuffle_options=$8,
+       show_result_immediately=$9, available_from=$10, available_until=$11, updated_at=now()
+     WHERE id=$12 AND workspace_id=$13
+     RETURNING *`,
+    [
+      next.title,
+      next.description,
+      next.instructions,
+      next.durationMinutes,
+      next.passMarkPercent,
+      next.maxAttempts,
+      next.shuffleQuestions,
+      next.shuffleOptions,
+      next.showResultImmediately,
+      next.availableFrom,
+      next.availableUntil,
+      testId,
+      req.user!.workspaceId,
+    ]
+  );
+
+  res.json(toTest(result.rows[0]));
+});
+
+// delete a draft test with no attempts
+adminTestsRouter.delete('/:testId', async (req, res) => {
+  const testId = validate(idSchema, req.params.testId);
+  const test = await findTest(testId, req.user!.workspaceId);
+
+  if (test.status !== 'draft') {
+    throw new AppError(409, 'Only draft tests can be deleted. Close the test instead.');
+  }
+
+  const attempts = await query('SELECT 1 FROM attempts WHERE test_id = $1 LIMIT 1', [testId]);
+  if ((attempts.rowCount ?? 0) > 0) {
+    throw new AppError(409, 'This test has attempts and cannot be deleted');
+  }
+
+  await query('DELETE FROM tests WHERE id = $1 AND workspace_id = $2', [
+    testId,
+    req.user!.workspaceId,
+  ]);
+
+  res.json({ deleted: true });
+});
+
+// publish after checking questions
+adminTestsRouter.post('/:testId/publish', async (req, res) => {
+  const testId = validate(idSchema, req.params.testId);
+  const test = await findTest(testId, req.user!.workspaceId);
+
+  if (test.status === 'closed') {
+    throw new AppError(409, 'This test is closed');
+  }
+
+  const questionsResult = await query(
+    `SELECT q.id, q.type, q.position,
+       (SELECT count(*) FROM options o WHERE o.question_id = q.id) AS option_count,
+       (SELECT count(*) FROM options o WHERE o.question_id = q.id AND o.is_correct) AS correct_count
+     FROM questions q WHERE q.test_id = $1 ORDER BY q.position`,
+    [testId]
+  );
+
+  if (questionsResult.rows.length === 0) {
+    throw new AppError(400, 'Add at least 1 question before publishing');
+  }
+
+  for (const question of questionsResult.rows) {
+    const optionCount = Number(question.option_count);
+    const correctCount = Number(question.correct_count);
+
+    if (question.type === 'theory') {
+      continue;
+    }
+    if (optionCount < 2) {
+      throw new AppError(400, `Question ${question.position} needs at least 2 options`);
+    }
+    if (question.type === 'multiple_choice' && correctCount < 1) {
+      throw new AppError(400, `Question ${question.position} needs a correct option`);
+    }
+    if (question.type !== 'multiple_choice' && correctCount !== 1) {
+      throw new AppError(400, `Question ${question.position} needs exactly 1 correct option`);
+    }
+  }
+
+  const result = await query(
+    `UPDATE tests SET status = 'published', updated_at = now()
+     WHERE id = $1 AND workspace_id = $2 RETURNING *`,
+    [testId, req.user!.workspaceId]
+  );
+
+  res.json(toTest(result.rows[0]));
+});
+
+// close a published test
+adminTestsRouter.post('/:testId/close', async (req, res) => {
+  const testId = validate(idSchema, req.params.testId);
+  const test = await findTest(testId, req.user!.workspaceId);
+
+  if (test.status !== 'published') {
+    throw new AppError(409, 'Only a published test can be closed');
+  }
+
+  const result = await query(
+    `UPDATE tests SET status = 'closed', updated_at = now()
+     WHERE id = $1 AND workspace_id = $2 RETURNING *`,
+    [testId, req.user!.workspaceId]
+  );
+
+  res.json(toTest(result.rows[0]));
+});
