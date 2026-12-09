@@ -12,13 +12,13 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-09
-- Last completed step: Phase 0 setup. Monorepo, dependencies, Neon database with the full schema, and a working `/api/health` route.
-- Currently working on: nothing, waiting for approval to start Phase 1
+- Last completed step: Phase 1 auth and workspaces. Admin signup, taker signup, login, logout, session restore, workspace lookup, protected routes and auth pages.
+- Currently working on: nothing, waiting for approval to start Phase 2
 
 ## 3. Next Steps
 
-1. Approve Phase 1: auth and workspaces.
-2. Build admin signup, login, logout, `me`, workspace lookup, taker signup, plus the matching pages and `AuthContext` / `ProtectedRoute`.
+1. Approve Phase 2: test and question management (admin).
+2. Build test CRUD, question CRUD with options, reorder, publish and close, plus the admin dashboard, test editor and question editor.
 
 ## 4. Tech Stack
 
@@ -56,19 +56,40 @@ CBT/
     src/
       config.ts         <- reads environment variables
       db.ts             <- Neon connection pool and query helper
-      app.ts            <- Express app, middleware, /api/health
+      app.ts            <- Express app, middleware and routes
       index.ts          <- starts the server
-      middleware/       <- empty for now
-      routes/           <- empty for now
+      middleware/
+        requireAuth.ts  <- checks the login cookie
+        requireRole.ts  <- checks admin or test_taker
+        errorHandler.ts <- turns errors into JSON
+      routes/
+        auth.routes.ts  <- signup, login, logout, me
+        workspace.routes.ts <- public workspace lookup
       services/         <- empty for now
-      utils/            <- empty for now
+      utils/
+        slug.ts         <- makes workspace slugs
+        validators.ts   <- Zod schemas
   client/               <- React app (Vite)
     .env.example
     vite.config.ts      <- React and Tailwind plugins
     src/
-      main.tsx
-      App.tsx           <- placeholder landing shell
+      main.tsx          <- providers and app entry
+      App.tsx           <- all routes
       index.css         <- Tailwind import and primary colour
+      api/
+        client.ts       <- one fetch wrapper
+        auth.api.ts     <- auth calls
+      context/
+        AuthContext.tsx <- who is logged in
+      components/
+        layout/ProtectedRoute.tsx
+        ui/Button.tsx, Input.tsx, ErrorMessage.tsx
+      pages/
+        public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage
+        admin/AdminDashboardPage.tsx
+        taker/TakerDashboardPage.tsx
+        NotFoundPage.tsx
+      types/index.ts    <- shared types
 ```
 
 ## 6. Features
@@ -77,7 +98,16 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 
 | Feature | Status | Where it lives |
 |---------|--------|----------------|
-| All features | Not started | To be built phase by phase |
+| Admin signup with workspace | Done | `server/src/routes/auth.routes.ts`, `client/src/pages/public/AdminSignupPage.tsx` |
+| Login, logout, session restore | Done | `auth.routes.ts`, `AuthContext.tsx` |
+| Taker signup under a workspace | Done | `auth.routes.ts`, `TakerSignupPage.tsx` |
+| Workspace public page and lookup | Done | `workspace.routes.ts`, `WorkspaceHomePage.tsx` |
+| Role protected pages | Done | `ProtectedRoute.tsx` |
+| Admin dashboard with workspace link | Done (basic) | `AdminDashboardPage.tsx` |
+| Tests and questions | Not started | Phase 2 |
+| Taking tests | Not started | Phase 3 |
+| Results and grading | Not started | Phase 4 |
+| Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
 ## 7. Database
 
@@ -90,6 +120,12 @@ Tables: workspaces, users, tests, questions, options, attempts, answers, email_t
 | Method | Path | Status | Purpose |
 |--------|------|--------|---------|
 | GET | `/api/health` | Done | Checks the server and database (`SELECT 1`) |
+| POST | `/api/auth/admin/signup` | Done | Creates workspace and owner, sets cookie |
+| POST | `/api/auth/taker/signup` | Done | Creates taker in one workspace, sets cookie |
+| POST | `/api/auth/login` | Done | Login for admins (slug optional) and takers (slug required) |
+| POST | `/api/auth/logout` | Done | Clears the cookie |
+| GET | `/api/auth/me` | Done | Current user and workspace |
+| GET | `/api/workspaces/:slug` | Done | Public workspace name and slug |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -140,6 +176,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 None yet.
 
 ## 14. Change Log
+
+### 2026-12-09 Phase 1: auth and workspaces
+- What changed: Added auth API (admin signup, taker signup, login, logout, me), public workspace lookup, Zod validation, JWT cookie auth, role middleware, error handler. Added client auth context, fetch wrapper, protected routes and all auth pages. Tested every endpoint and the error codes.
+- Files touched: `server/src/{app.ts, middleware/*, routes/*, utils/*}`, `client/src/{App.tsx, main.tsx, api/*, context/*, components/*, pages/*, types/*}`.
+- Approved by owner: yes
 
 ### 2026-12-09 Phase 0: project setup
 - What changed: Initialised git, created the server and client, installed dependencies, created a Neon project, applied the full schema, added `/api/health`, added README and gitignore.

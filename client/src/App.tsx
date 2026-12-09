@@ -1,18 +1,37 @@
-// app shell
+// all routes
+import { Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { LandingPage } from './pages/public/LandingPage';
+import { AdminSignupPage } from './pages/public/AdminSignupPage';
+import { AdminLoginPage } from './pages/public/AdminLoginPage';
+import { WorkspaceHomePage } from './pages/public/WorkspaceHomePage';
+import { TakerSignupPage } from './pages/public/TakerSignupPage';
+import { TakerLoginPage } from './pages/public/TakerLoginPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+
 function App() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <header className="border-b border-slate-200 px-6 py-4">
-        <h1 className="text-xl font-semibold text-primary">TestHub</h1>
-      </header>
-      <main className="mx-auto max-w-3xl px-6 py-16">
-        <h2 className="text-3xl font-bold">Computer-based testing, made simple.</h2>
-        <p className="mt-3 text-slate-600">
-          Create tests, take them online, and get results.
-        </p>
-      </main>
-    </div>
-  )
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/admin/signup" element={<AdminSignupPage />} />
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/w/:slug" element={<WorkspaceHomePage />} />
+      <Route path="/w/:slug/signup" element={<TakerSignupPage />} />
+      <Route path="/w/:slug/login" element={<TakerLoginPage />} />
+
+      <Route element={<ProtectedRoute role="admin" />}>
+        <Route path="/admin" element={<AdminDashboardPage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute role="test_taker" />}>
+        <Route path="/taker" element={<TakerDashboardPage />} />
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
 }
 
-export default App
+export default App;
