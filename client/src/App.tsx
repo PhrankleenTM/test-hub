@@ -11,6 +11,9 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { TestEditorPage } from './pages/admin/TestEditorPage';
 import { QuestionEditorPage } from './pages/admin/QuestionEditorPage';
 import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
+import { TestInstructionsPage } from './pages/taker/TestInstructionsPage';
+import { TakeTestPage } from './pages/taker/TakeTestPage';
+import { ResultPage } from './pages/taker/ResultPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 function App() {
@@ -32,6 +35,9 @@ function App() {
 
       <Route element={<ProtectedRoute role="test_taker" />}>
         <Route path="/taker" element={<TakerDashboardPage />} />
+        <Route path="/taker/tests/:testId" element={<TestInstructionsPage />} />
+        <Route path="/taker/attempts/:attemptId" element={<TakeTestPage />} />
+        <Route path="/taker/attempts/:attemptId/result" element={<ResultPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

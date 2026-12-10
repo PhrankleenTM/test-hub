@@ -96,3 +96,84 @@ export type TestInput = {
   availableFrom?: string | null;
   availableUntil?: string | null;
 };
+
+export type MyStatus = 'in_progress' | 'submitted' | 'graded' | null;
+
+export type TakerTest = {
+  id: string;
+  title: string;
+  description: string | null;
+  durationMinutes: number;
+  maxAttempts: number;
+  availableFrom: string | null;
+  availableUntil: string | null;
+  status: TestStatus;
+  questionCount: number;
+  totalMarks: number;
+  attemptsUsed: number;
+  myStatus: MyStatus;
+  inProgressAttemptId: string | null;
+};
+
+export type TakerTestInfo = {
+  id: string;
+  title: string;
+  description: string | null;
+  instructions: string | null;
+  durationMinutes: number;
+  passMarkPercent: number;
+  questionCount: number;
+  totalMarks: number;
+  maxAttempts: number;
+  attemptsUsed: number;
+  availableFrom: string | null;
+  availableUntil: string | null;
+};
+
+export type AttemptOption = {
+  id: string;
+  optionText: string;
+  position: number;
+};
+
+export type AttemptQuestion = {
+  id: string;
+  type: QuestionType;
+  questionText: string;
+  marks: number;
+  position: number;
+  options: AttemptOption[];
+};
+
+export type SavedAnswer = {
+  selectedOptionIds: string[];
+  textAnswer: string | null;
+};
+
+export type AttemptData = {
+  attemptId: string;
+  test: { id: string; title: string; durationMinutes: number };
+  questions: AttemptQuestion[];
+  answers: Record<string, SavedAnswer>;
+  secondsLeft: number;
+};
+
+export type StartAttemptResponse = {
+  attemptId: string;
+  resumed: boolean;
+  secondsLeft: number;
+};
+
+export type AttemptResult = {
+  released: boolean;
+  status: string;
+  testTitle: string;
+  objectiveScore?: number;
+  theoryScore?: number;
+  totalScore?: number;
+  totalMarks?: number;
+  percentage?: number;
+  passed?: boolean;
+  passMarkPercent?: number;
+  theoryPending?: boolean;
+};

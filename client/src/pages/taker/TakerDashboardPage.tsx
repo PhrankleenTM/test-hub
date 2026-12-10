@@ -1,8 +1,44 @@
 // taker home
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { listTakerTests } from '../../api/attempts.api';
+import type { TakerTest } from '../../types';
+import { ErrorMessage } from '../../components/ui/ErrorMessage';
+
+const statusLabels: Record<string, string> = {
+  in_progress: 'In progress',
+  submitted: 'Submitted',
+  graded: 'Graded',
+};
+
+// returns a reason when the test cannot be started
+function unavailableReason(test: TakerTest) {
+  const now = Date.now();
+  if (test.availableFrom && now < new Date(test.availableFrom).getTime()) {
+    return 'Not available yet';
+  }
+  if (test.availableUntil && now > new Date(test.availableUntil).getTime()) {
+    return 'Ended';
+  }
+  if (test.status === 'closed') {
+    return 'Ended';
+  }
+  return '';
+}
 
 export function TakerDashboardPage() {
   const { user, workspace, logout } = useAuth();
+  const [tests, setTests] = useState<TakerTest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    listTakerTests()
+      .then(setTests)
+      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load tests'))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
@@ -18,7 +54,61 @@ export function TakerDashboardPage() {
         </button>
       </div>
 
-      <p className="mt-8 text-slate-500">Published tests will appear here in a later phase.</p>
+      <div className="mt-8">
+        {loading && <p className="text-slate-500">Loading tests...</p>}
+        {error && <ErrorMessage message={error} />}
+
+        {!loading && !error && tests.length === 0 && (
+          <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+            No tests yet. Your test setter has not published any.
+          </p>
+        )}
+
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {tests.map((test) => {
+            const reason = unavailableReason(test);
+            const attemptsLeft = test.attemptsUsed < test.maxAttempts;
+            const target = test.inProgressAttemptId
+              ? `/taker/attempts/${test.inProgressAttemptId}`
+              : !reason && attemptsLeft
+                ? `/taker/tests/${test.id}`
+                : null;
+            const statusText = test.inProgressAttemptId
+              ? 'Continue test'
+              : statusLabels[test.myStatus ?? ''] ?? 'Not started';
+
+            return (
+              <li key={test.id} className="rounded-xl border border-slate-200 p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-semibold">{test.title}</h2>
+                  <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                    {statusText}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-slate-500">
+                  {test.questionCount} questions . {test.durationMinutes} minutes . {test.totalMarks}{' '}
+                  marks
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Attempts: {test.attemptsUsed} of {test.maxAttempts}
+                </p>
+
+                <div className="mt-4">
+                  {target ? (
+                    <Link className="text-sm font-medium text-primary" to={target}>
+                      {test.inProgressAttemptId ? 'Continue' : 'Open'}
+                    </Link>
+                  ) : (
+                    <span className="text-sm text-slate-400">
+                      {reason || 'No attempts left'}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

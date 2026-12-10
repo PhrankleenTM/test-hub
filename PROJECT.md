@@ -12,13 +12,13 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-09
-- Last completed step: Phase 2 test and question management. Admin test CRUD, question CRUD with options, reorder, publish and close validation, and the admin dashboard, test editor and question editor pages.
-- Currently working on: nothing, waiting for approval to start Phase 3
+- Last completed step: Phase 3 taking tests. Taker dashboard, instructions page, start or resume attempt, attempt screen with autosave, timer, tab-switch events, submit with auto-marking and a result page.
+- Currently working on: nothing, waiting for approval to start Phase 4
 
 ## 3. Next Steps
 
-1. Approve Phase 3: taking tests (taker).
-2. Build the taker dashboard, instructions page, start or resume attempt, attempt loading, autosave, timer, submit with auto-marking and tab-switch events.
+1. Approve Phase 4: results and grading.
+2. Build the admin results table, grade attempt page, release results, taker result review, CSV export and takers list.
 
 ## 4. Tech Stack
 
@@ -67,7 +67,11 @@ CBT/
         workspace.routes.ts <- public workspace lookup
         tests.routes.ts <- admin test CRUD, publish, close
         questions.routes.ts <- admin question CRUD, move
-      services/         <- empty for now
+        attempts.routes.ts <- taker tests, attempts, answers, submit, events
+        results.routes.ts <- taker result summary
+      services/
+        grading.ts      <- pure marking function
+        attemptTimer.ts <- seconds left and expiry helpers
       utils/
         slug.ts         <- makes workspace slugs
         validators.ts   <- Zod schemas
@@ -83,16 +87,20 @@ CBT/
         auth.api.ts     <- auth calls
         tests.api.ts    <- admin test calls
         questions.api.ts <- admin question calls
+        attempts.api.ts <- taker test and attempt calls
       context/
         AuthContext.tsx <- who is logged in
       components/
         layout/ProtectedRoute.tsx
         ui/Button.tsx, Input.tsx, ErrorMessage.tsx
         admin/TestSettingsForm.tsx, AdminQuestionList.tsx, QuestionForm.tsx
+        test/TimerBar.tsx, QuestionNavigator.tsx, OptionList.tsx, QuestionCard.tsx
+      hooks/useAutosave.ts
+      utils/formatTime.ts
       pages/
         public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage
         admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx
-        taker/TakerDashboardPage.tsx
+        taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx
         NotFoundPage.tsx
       types/index.ts    <- shared types
 ```
@@ -111,7 +119,10 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Admin dashboard with workspace link | Done | `AdminDashboardPage.tsx` |
 | Test CRUD, publish, close | Done | `server/src/routes/tests.routes.ts`, `client/src/pages/admin/TestEditorPage.tsx` |
 | Question CRUD, reorder, options | Done | `server/src/routes/questions.routes.ts`, `QuestionEditorPage.tsx` |
-| Taking tests | Not started | Phase 3 |
+| Taking tests | Done | `server/src/routes/attempts.routes.ts`, `client/src/pages/taker/TakeTestPage.tsx` |
+| Autosave and timer | Done | `useAutosave.ts`, `TimerBar.tsx` |
+| Auto-marking on submit | Done | `server/src/services/grading.ts` |
+| Results and grading | Not started | Phase 4 |
 | Results and grading | Not started | Phase 4 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
@@ -144,6 +155,14 @@ Tables: workspaces, users, tests, questions, options, attempts, answers, email_t
 | PUT | `/api/admin/questions/:questionId` | Done | Update a question and replace options |
 | DELETE | `/api/admin/questions/:questionId` | Done | Delete and close the position gap |
 | POST | `/api/admin/questions/:questionId/move` | Done | Move a question up or down |
+| GET | `/api/taker/tests` | Done | Published tests with my status and attempts used |
+| GET | `/api/taker/tests/:testId` | Done | Test info for the instructions page |
+| POST | `/api/taker/tests/:testId/start` | Done | Start or resume an attempt (transaction) |
+| GET | `/api/taker/attempts/:attemptId` | Done | Questions in my order, saved answers, seconds left |
+| PUT | `/api/taker/attempts/:attemptId/answers/:questionId` | Done | Upsert one answer, returns seconds left |
+| POST | `/api/taker/attempts/:attemptId/submit` | Done | Final submit and auto-marking |
+| POST | `/api/taker/attempts/:attemptId/event` | Done | Record a tab switch |
+| GET | `/api/taker/attempts/:attemptId/result` | Done | Result summary, respecting release rules |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -194,6 +213,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 None yet.
 
 ## 14. Change Log
+
+### 2026-12-09 Phase 3: taking tests
+- What changed: Added the taker test list, instructions, start or resume attempt, attempt loading with server order and option shuffling, answer autosave, server-authoritative timer with auto-submit, tab-switch events, final submit with automatic objective marking, and a result summary page. Tested the full flow plus expiry, role checks and tenant isolation.
+- Files touched: `server/src/{app.ts, routes/attempts.routes.ts, routes/results.routes.ts, services/grading.ts, services/attemptTimer.ts, utils/validators.ts}`, `client/src/{App.tsx, types/index.ts, api/attempts.api.ts, hooks/useAutosave.ts, utils/formatTime.ts, components/test/*, pages/taker/*}`.
+- Approved by owner: yes
 
 ### 2026-12-09 Phase 2: test and question management
 - What changed: Added admin test CRUD with publish and close validation, question CRUD with options, reordering and position maintenance. Added the admin dashboard test list and create form, the test editor and the question editor. Tested the API end to end.

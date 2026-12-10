@@ -79,6 +79,15 @@ export const moveQuestionSchema = z.object({
   direction: z.enum(['up', 'down']),
 });
 
+export const answerInputSchema = z.object({
+  selectedOptionIds: z.array(z.string().uuid('Invalid option')).optional(),
+  textAnswer: z.string().nullable().optional(),
+});
+
+export const attemptEventSchema = z.object({
+  type: z.literal('tab_switch'),
+});
+
 export const idSchema = z.string().uuid('Invalid id');
 
 // checks objective question rules

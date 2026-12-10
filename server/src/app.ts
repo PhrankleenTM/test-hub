@@ -9,6 +9,8 @@ import { authRouter } from './routes/auth.routes';
 import { workspaceRouter } from './routes/workspace.routes';
 import { adminTestsRouter } from './routes/tests.routes';
 import { adminQuestionsRouter } from './routes/questions.routes';
+import { attemptsRouter } from './routes/attempts.routes';
+import { resultsRouter } from './routes/results.routes';
 import { errorHandler } from './middleware/errorHandler';
 
 export const app = express();
@@ -28,6 +30,8 @@ app.use('/api/auth', authRouter);
 app.use('/api/workspaces', workspaceRouter);
 app.use('/api/admin/tests', adminTestsRouter);
 app.use('/api/admin', adminQuestionsRouter);
+app.use('/api/taker', attemptsRouter);
+app.use('/api/taker', resultsRouter);
 
 // unknown api route
 app.use('/api', (_req, res) => {

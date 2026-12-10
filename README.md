@@ -66,4 +66,4 @@ Open http://localhost:5173.
 
 ## How the timer works
 
-The test timer is not built yet. It will be explained here once the test-taking screen exists.
+When a taker starts a test, the server creates an attempt and sets `expires_at = now + duration` using the server clock. The browser shows a countdown, but the server is the final authority: every autosave response returns `secondsLeft`, and the browser re-syncs to that value. When the countdown reaches zero the app submits automatically. Answers sent after `expires_at` plus a 10 second grace are rejected, and the attempt is auto-submitted with whatever was already saved. Changing the computer clock does not change the server deadline.
