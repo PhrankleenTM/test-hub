@@ -1,6 +1,7 @@
 // taker home
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Logo } from '../../components/layout/Logo';
 import { useAuth } from '../../context/AuthContext';
 import { listTakerTests } from '../../api/attempts.api';
 import type { TakerTest } from '../../types';
@@ -41,20 +42,27 @@ export function TakerDashboardPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">My tests</h1>
-          <p className="text-slate-600">
-            {user?.fullName} at {workspace?.name}
-          </p>
+    <div className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <Logo to="/taker" />
+          <div className="flex items-center gap-2 text-sm">
+            <span className="hidden text-slate-500 sm:inline">{workspace?.name}</span>
+            <button
+              className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100"
+              onClick={logout}
+            >
+              Log out
+            </button>
+          </div>
         </div>
-        <button className="text-sm text-slate-600 underline" onClick={logout}>
-          Log out
-        </button>
-      </div>
+      </header>
 
-      <div className="mt-8">
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        <h1 className="text-2xl font-semibold tracking-tight">My tests</h1>
+        <p className="text-slate-500">Signed in as {user?.fullName}</p>
+
+        <div className="mt-8">
         {loading && <p className="text-slate-500">Loading tests...</p>}
         {error && <ErrorMessage message={error} />}
 
@@ -108,7 +116,8 @@ export function TakerDashboardPage() {
             );
           })}
         </ul>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

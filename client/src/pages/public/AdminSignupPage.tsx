@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { AuthLayout } from '../../components/layout/AuthLayout';
 import { signupAdmin } from '../../api/auth.api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -34,15 +35,30 @@ export function AdminSignupPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-      <h1 className="text-2xl font-bold">Create your workspace</h1>
-      <p className="mt-1 text-slate-600">One account for you and your tests.</p>
-
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+    <AuthLayout
+      title="Create your workspace"
+      subtitle="One account for you and your tests."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link className="font-medium text-primary hover:underline" to="/admin/login">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form className="space-y-4" onSubmit={handleSubmit}>
         {error && <ErrorMessage message={error} />}
         <Input label="Full name" value={fullName} onChange={setFullName} required />
         <Input label="Email" type="email" value={email} onChange={setEmail} required />
-        <Input label="Password" type="password" value={password} onChange={setPassword} required />
+        <Input
+          label="Password"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          hint="At least 8 characters"
+          required
+        />
         <Input
           label="Workspace name"
           value={workspaceName}
@@ -50,17 +66,10 @@ export function AdminSignupPage() {
           placeholder="Greenfield College"
           required
         />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" className="w-full" disabled={busy}>
           {busy ? 'Creating...' : 'Create workspace'}
         </Button>
       </form>
-
-      <p className="mt-4 text-sm text-slate-600">
-        Already have an account?{' '}
-        <Link className="text-primary" to="/admin/login">
-          Log in
-        </Link>
-      </p>
-    </div>
+    </AuthLayout>
   );
 }

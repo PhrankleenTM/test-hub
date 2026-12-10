@@ -7,6 +7,7 @@ type Props = {
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
+  hint?: string;
 };
 
 export function Input({
@@ -17,12 +18,13 @@ export function Input({
   placeholder,
   required,
   disabled,
+  hint,
 }: Props) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
       <input
-        className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:bg-slate-100 disabled:text-slate-500"
+        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 disabled:bg-slate-100 disabled:text-slate-500"
         type={type}
         value={value}
         placeholder={placeholder}
@@ -30,6 +32,7 @@ export function Input({
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       />
+      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
     </label>
   );
 }

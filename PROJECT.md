@@ -12,13 +12,13 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-09
-- Last completed step: Phase 3 taking tests. Taker dashboard, instructions page, start or resume attempt, attempt screen with autosave, timer, tab-switch events, submit with auto-marking and a result page.
-- Currently working on: nothing, waiting for approval to start Phase 4
+- Last completed step: Phase 4 results and grading. Admin results table with search, status filter and CSV export, theory grading page, release results, taker result review, takers list. Also a UI refresh requested by the owner.
+- Currently working on: nothing, waiting for approval to start Phase 5
 
 ## 3. Next Steps
 
-1. Approve Phase 4: results and grading.
-2. Build the admin results table, grade attempt page, release results, taker result review, CSV export and takers list.
+1. Approve Phase 5: email (Resend setup, verification, password reset, notification emails).
+2. Build email tokens, the email service and templates, verify and reset endpoints and pages.
 
 ## 4. Tech Stack
 
@@ -68,7 +68,7 @@ CBT/
         tests.routes.ts <- admin test CRUD, publish, close
         questions.routes.ts <- admin question CRUD, move
         attempts.routes.ts <- taker tests, attempts, answers, submit, events
-        results.routes.ts <- taker result summary
+        results.routes.ts <- taker result review and admin results, grading, takers
       services/
         grading.ts      <- pure marking function
         attemptTimer.ts <- seconds left and expiry helpers
@@ -88,18 +88,19 @@ CBT/
         tests.api.ts    <- admin test calls
         questions.api.ts <- admin question calls
         attempts.api.ts <- taker test and attempt calls
+        results.api.ts  <- admin results and grading calls
       context/
         AuthContext.tsx <- who is logged in
       components/
-        layout/ProtectedRoute.tsx
-        ui/Button.tsx, Input.tsx, ErrorMessage.tsx
+        layout/ProtectedRoute.tsx, Logo.tsx, AuthLayout.tsx
+        ui/Button.tsx, Input.tsx, ErrorMessage.tsx, Badge.tsx, Card.tsx, Spinner.tsx, EmptyState.tsx
         admin/TestSettingsForm.tsx, AdminQuestionList.tsx, QuestionForm.tsx
         test/TimerBar.tsx, QuestionNavigator.tsx, OptionList.tsx, QuestionCard.tsx
       hooks/useAutosave.ts
-      utils/formatTime.ts
+      utils/formatTime.ts, csv.ts
       pages/
         public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage
-        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx
+        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx
         taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx
         NotFoundPage.tsx
       types/index.ts    <- shared types
@@ -122,8 +123,10 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Taking tests | Done | `server/src/routes/attempts.routes.ts`, `client/src/pages/taker/TakeTestPage.tsx` |
 | Autosave and timer | Done | `useAutosave.ts`, `TimerBar.tsx` |
 | Auto-marking on submit | Done | `server/src/services/grading.ts` |
-| Results and grading | Not started | Phase 4 |
-| Results and grading | Not started | Phase 4 |
+| Results and grading | Done | `server/src/routes/results.routes.ts`, `client/src/pages/admin/TestResultsPage.tsx`, `GradeAttemptPage.tsx` |
+| Takers list | Done | `TakersListPage.tsx` |
+| Taker result review | Done | `ResultPage.tsx` |
+| Email verification and reset | Not started | Phase 5 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
 ## 7. Database
@@ -162,7 +165,12 @@ Tables: workspaces, users, tests, questions, options, attempts, answers, email_t
 | PUT | `/api/taker/attempts/:attemptId/answers/:questionId` | Done | Upsert one answer, returns seconds left |
 | POST | `/api/taker/attempts/:attemptId/submit` | Done | Final submit and auto-marking |
 | POST | `/api/taker/attempts/:attemptId/event` | Done | Record a tab switch |
-| GET | `/api/taker/attempts/:attemptId/result` | Done | Result summary, respecting release rules |
+| GET | `/api/taker/attempts/:attemptId/result` | Done | Result summary and review, respecting release rules |
+| GET | `/api/admin/tests/:testId/attempts` | Done | Attempts for one test with scores and theory progress |
+| POST | `/api/admin/tests/:testId/release-results` | Done | Release results to takers |
+| GET | `/api/admin/attempts/:attemptId` | Done | One attempt with every question for grading |
+| PUT | `/api/admin/attempts/:attemptId/grade` | Done | Save theory marks, recompute totals, set status |
+| GET | `/api/admin/takers` | Done | All takers in the workspace |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -203,6 +211,7 @@ App at http://localhost:5173. Build check: `npm run build`.
 - 2026-12-09: Run the entire schema (base plus extended) at once, and run it myself through the `pg` connection instead of the Neon SQL Editor.
 - 2026-12-09: Tailwind CSS v4 with the Vite plugin, primary colour `#1d4ed8` set in `client/src/index.css`.
 - 2026-12-09: TypeScript `nodenext` module resolution on the server, because TypeScript 7 removed the old `node` resolution.
+- 2026-12-10: The owner asked for a more beautiful, modern and minimalist UI. Added a small design system (logo, auth layout, card, badge, spinner, empty state, button variants) and applied it to the main pages.
 
 ## 12. Open Questions
 
@@ -210,9 +219,14 @@ App at http://localhost:5173. Build check: `npm run build`.
 
 ## 13. Known Issues
 
-None yet.
+- Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 
 ## 14. Change Log
+
+### 2026-12-10 Phase 4: results, grading and UI refresh
+- What changed: Added admin results table (search, status filter, CSV export), theory grading with total recompute and status rules, release results, full taker result review, and the takers list. Refreshed the UI with a shared design system and redesigned the landing, auth, dashboard and result pages.
+- Files touched: `server/src/{app.ts, routes/results.routes.ts, utils/validators.ts}`, `client/src/{App.tsx, types/index.ts, api/results.api.ts, utils/csv.ts, components/{ui,layout,admin,test}/*, pages/*}`.
+- Approved by owner: yes
 
 ### 2026-12-09 Phase 3: taking tests
 - What changed: Added the taker test list, instructions, start or resume attempt, attempt loading with server order and option shuffling, answer autosave, server-authoritative timer with auto-submit, tab-switch events, final submit with automatic objective marking, and a result summary page. Tested the full flow plus expiry, role checks and tenant isolation.

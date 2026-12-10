@@ -176,4 +176,91 @@ export type AttemptResult = {
   passed?: boolean;
   passMarkPercent?: number;
   theoryPending?: boolean;
+  review?: ReviewItem[];
+};
+
+export type ReviewItem = {
+  questionId: string;
+  type: QuestionType;
+  questionText: string;
+  marks: number;
+  myAnswer: string[] | string | null;
+  correctAnswer: string[];
+  explanation: string | null;
+  awardedMarks: number | null;
+  feedback: string | null;
+};
+
+export type AdminAttemptRow = {
+  id: string;
+  status: 'in_progress' | 'submitted' | 'graded';
+  fullName: string;
+  email: string;
+  candidateId: string | null;
+  objectiveScore: number;
+  theoryScore: number;
+  totalScore: number;
+  totalMarks: number;
+  percentage: number;
+  passed: boolean;
+  tabSwitchCount: number;
+  startedAt: string;
+  submittedAt: string | null;
+  theoryCount: number;
+  theoryGraded: number;
+};
+
+export type TestAttemptsResponse = {
+  test: {
+    id: string;
+    title: string;
+    status: TestStatus;
+    resultsReleased: boolean;
+    passMarkPercent: number;
+  };
+  attempts: AdminAttemptRow[];
+};
+
+export type GradingQuestion = {
+  id: string;
+  type: QuestionType;
+  questionText: string;
+  marks: number;
+  modelAnswer: string | null;
+  explanation: string | null;
+  selectedOptionIds: string[];
+  textAnswer: string | null;
+  awardedMarks: number | null;
+  feedback: string | null;
+  options: { id: string; optionText: string; isCorrect: boolean; position: number }[];
+};
+
+export type GradingAttempt = {
+  attempt: {
+    id: string;
+    testId: string;
+    status: string;
+    fullName: string;
+    email: string;
+    candidateId: string | null;
+    testTitle: string;
+    passMarkPercent: number;
+    objectiveScore: number;
+    theoryScore: number;
+    totalScore: number;
+    totalMarks: number;
+    tabSwitchCount: number;
+    startedAt: string;
+    submittedAt: string | null;
+  };
+  questions: GradingQuestion[];
+};
+
+export type TakerRow = {
+  id: string;
+  fullName: string;
+  email: string;
+  candidateId: string | null;
+  joinedAt: string;
+  attemptCount: number;
 };

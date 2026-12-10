@@ -10,6 +10,9 @@ import { TakerLoginPage } from './pages/public/TakerLoginPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { TestEditorPage } from './pages/admin/TestEditorPage';
 import { QuestionEditorPage } from './pages/admin/QuestionEditorPage';
+import { TestResultsPage } from './pages/admin/TestResultsPage';
+import { GradeAttemptPage } from './pages/admin/GradeAttemptPage';
+import { TakersListPage } from './pages/admin/TakersListPage';
 import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
 import { TestInstructionsPage } from './pages/taker/TestInstructionsPage';
 import { TakeTestPage } from './pages/taker/TakeTestPage';
@@ -31,6 +34,9 @@ function App() {
         <Route path="/admin/tests/:testId" element={<TestEditorPage />} />
         <Route path="/admin/tests/:testId/questions/new" element={<QuestionEditorPage />} />
         <Route path="/admin/questions/:questionId/edit" element={<QuestionEditorPage />} />
+        <Route path="/admin/tests/:testId/results" element={<TestResultsPage />} />
+        <Route path="/admin/attempts/:attemptId" element={<GradeAttemptPage />} />
+        <Route path="/admin/takers" element={<TakersListPage />} />
       </Route>
 
       <Route element={<ProtectedRoute role="test_taker" />}>

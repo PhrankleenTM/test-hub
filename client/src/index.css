@@ -2,4 +2,16 @@
 
 @theme {
   --color-primary: #1d4ed8;
+  --color-primary-dark: #1e3a8a;
+}
+
+html {
+  background-color: var(--color-slate-50);
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-slate-50);
+  color: var(--color-slate-900);
+  -webkit-font-smoothing: antialiased;
 }

@@ -88,6 +88,18 @@ export const attemptEventSchema = z.object({
   type: z.literal('tab_switch'),
 });
 
+export const gradeAttemptSchema = z.object({
+  grades: z
+    .array(
+      z.object({
+        questionId: z.string().uuid('Invalid question'),
+        awardedMarks: z.coerce.number().min(0, 'Marks cannot be negative'),
+        feedback: z.string().trim().nullable().optional(),
+      })
+    )
+    .min(1, 'Add at least one grade'),
+});
+
 export const idSchema = z.string().uuid('Invalid id');
 
 // checks objective question rules

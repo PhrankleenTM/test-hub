@@ -97,6 +97,12 @@ export function TestEditorPage() {
       {actionError && <div className="mt-4"><ErrorMessage message={actionError} /></div>}
 
       <div className="mt-4 flex flex-wrap gap-2">
+        <Link
+          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          to={`/admin/tests/${test.id}/results`}
+        >
+          Results
+        </Link>
         {test.status === 'draft' && (
           <button
             className="rounded-lg bg-green-700 px-4 py-2 text-sm text-white disabled:opacity-50"

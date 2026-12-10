@@ -1,10 +1,23 @@
-// primary button
+// button with a few styles
 import type { ButtonHTMLAttributes } from 'react';
 
-export function Button({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+};
+
+const variantStyles: Record<Variant, string> = {
+  primary: 'bg-primary text-white shadow-sm hover:bg-blue-800',
+  secondary: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+  danger: 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100',
+  ghost: 'text-slate-600 hover:bg-slate-100',
+};
+
+export function Button({ children, variant = 'primary', className = '', ...props }: Props) {
   return (
     <button
-      className="w-full rounded-lg bg-primary px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${variantStyles[variant]} ${className}`}
       {...props}
     >
       {children}

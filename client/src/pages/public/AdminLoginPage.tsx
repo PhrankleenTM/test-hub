@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { AuthLayout } from '../../components/layout/AuthLayout';
 import { login } from '../../api/auth.api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -32,25 +33,26 @@ export function AdminLoginPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-      <h1 className="text-2xl font-bold">Log in</h1>
-      <p className="mt-1 text-slate-600">Welcome back, test setter.</p>
-
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in to your workspace."
+      footer={
+        <>
+          New here?{' '}
+          <Link className="font-medium text-primary hover:underline" to="/admin/signup">
+            Create a workspace
+          </Link>
+        </>
+      }
+    >
+      <form className="space-y-4" onSubmit={handleSubmit}>
         {error && <ErrorMessage message={error} />}
         <Input label="Email" type="email" value={email} onChange={setEmail} required />
         <Input label="Password" type="password" value={password} onChange={setPassword} required />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" className="w-full" disabled={busy}>
           {busy ? 'Logging in...' : 'Log in'}
         </Button>
       </form>
-
-      <p className="mt-4 text-sm text-slate-600">
-        New here?{' '}
-        <Link className="text-primary" to="/admin/signup">
-          Create a workspace
-        </Link>
-      </p>
-    </div>
+    </AuthLayout>
   );
 }
