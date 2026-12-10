@@ -1,6 +1,7 @@
 // instructions before starting a test
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Logo } from '../../components/layout/Logo';
 import { getTakerTest, startAttempt } from '../../api/attempts.api';
 import type { TakerTestInfo } from '../../types';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
@@ -50,15 +51,22 @@ export function TestInstructionsPage() {
   const attemptsLeft = test.attemptsUsed < test.maxAttempts;
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
-      <Link className="text-sm text-slate-500 hover:underline" to="/taker">
-        Back to my tests
-      </Link>
+    <div className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-5xl px-6 py-4">
+          <Logo to="/taker" />
+        </div>
+      </header>
 
-      <h1 className="mt-1 text-2xl font-bold">{test.title}</h1>
-      {test.description && <p className="mt-2 text-slate-600">{test.description}</p>}
+      <main className="mx-auto max-w-2xl px-6 py-10">
+        <Link className="text-sm text-slate-500 hover:underline" to="/taker">
+          Back to my tests
+        </Link>
 
-      <div className="mt-6 rounded-xl border border-slate-200 p-6">
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{test.title}</h1>
+        {test.description && <p className="mt-2 text-slate-600">{test.description}</p>}
+
+        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-slate-500">Duration</dt>
@@ -104,7 +112,8 @@ export function TestInstructionsPage() {
         <p className="mt-3 text-xs text-slate-500">
           The timer starts when you click Start. Your answers are saved automatically.
         </p>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

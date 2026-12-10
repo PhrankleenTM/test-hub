@@ -12,13 +12,13 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-09
-- Last completed step: Phase 4 results and grading. Admin results table with search, status filter and CSV export, theory grading page, release results, taker result review, takers list. Also a UI refresh requested by the owner.
-- Currently working on: nothing, waiting for approval to start Phase 5
+- Last completed step: Phase 5 email. Verification by code or link, resend cooldown, password reset, and the pages for both. Unverified users are blocked from publishing and starting tests. Also polished the remaining screens.
+- Currently working on: nothing, waiting for approval to start Phase 6
 
 ## 3. Next Steps
 
-1. Approve Phase 5: email (Resend setup, verification, password reset, notification emails).
-2. Build email tokens, the email service and templates, verify and reset endpoints and pages.
+1. Approve Phase 6: question power features (images, short answer, negative marking, partial credit, random pools, question bank, bulk import).
+2. Add a real Resend API key to `server/.env` to send live emails.
 
 ## 4. Tech Stack
 
@@ -64,6 +64,7 @@ CBT/
         errorHandler.ts <- turns errors into JSON
       routes/
         auth.routes.ts  <- signup, login, logout, me
+        email-auth.routes.ts <- verify email, resend, forgot and reset password
         workspace.routes.ts <- public workspace lookup
         tests.routes.ts <- admin test CRUD, publish, close
         questions.routes.ts <- admin question CRUD, move
@@ -72,6 +73,10 @@ CBT/
       services/
         grading.ts      <- pure marking function
         attemptTimer.ts <- seconds left and expiry helpers
+        email.ts        <- Resend wrapper that never throws
+      emails/
+        verifyEmail.ts  <- verification email html
+        resetPassword.ts <- reset email html
       utils/
         slug.ts         <- makes workspace slugs
         validators.ts   <- Zod schemas
@@ -92,14 +97,14 @@ CBT/
       context/
         AuthContext.tsx <- who is logged in
       components/
-        layout/ProtectedRoute.tsx, Logo.tsx, AuthLayout.tsx
+        layout/ProtectedRoute.tsx, Logo.tsx, AuthLayout.tsx, AdminHeader.tsx, VerifyBanner.tsx
         ui/Button.tsx, Input.tsx, ErrorMessage.tsx, Badge.tsx, Card.tsx, Spinner.tsx, EmptyState.tsx
         admin/TestSettingsForm.tsx, AdminQuestionList.tsx, QuestionForm.tsx
         test/TimerBar.tsx, QuestionNavigator.tsx, OptionList.tsx, QuestionCard.tsx
       hooks/useAutosave.ts
-      utils/formatTime.ts, csv.ts
+      utils/formatTime.ts, csv.ts, tokens.ts
       pages/
-        public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage
+        public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage
         admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx
         taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx
         NotFoundPage.tsx
@@ -126,7 +131,8 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Results and grading | Done | `server/src/routes/results.routes.ts`, `client/src/pages/admin/TestResultsPage.tsx`, `GradeAttemptPage.tsx` |
 | Takers list | Done | `TakersListPage.tsx` |
 | Taker result review | Done | `ResultPage.tsx` |
-| Email verification and reset | Not started | Phase 5 |
+| Email verification and reset | Done | `server/src/routes/email-auth.routes.ts`, `client/src/pages/public/VerifyEmailPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` |
+| Question power features | Not started | Phase 6 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
 ## 7. Database
@@ -171,6 +177,10 @@ Tables: workspaces, users, tests, questions, options, attempts, answers, email_t
 | GET | `/api/admin/attempts/:attemptId` | Done | One attempt with every question for grading |
 | PUT | `/api/admin/attempts/:attemptId/grade` | Done | Save theory marks, recompute totals, set status |
 | GET | `/api/admin/takers` | Done | All takers in the workspace |
+| POST | `/api/auth/verify-email` | Done | Verify by token or 6 digit code |
+| POST | `/api/auth/resend-verification` | Done | Resend, 60 second cooldown |
+| POST | `/api/auth/forgot-password` | Done | Always the same reply |
+| POST | `/api/auth/reset-password` | Done | New password, ends old sessions |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -216,12 +226,18 @@ App at http://localhost:5173. Build check: `npm run build`.
 ## 12. Open Questions
 
 1. Product name: keep "TestHub" for now? (PRD says it is a placeholder.)
+2. Resend API key: needed in `server/.env` before real emails can be sent. Without it emails are only logged.
 
 ## 13. Known Issues
 
 - Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 
 ## 14. Change Log
+
+### 2026-12-10 Phase 5: email and more UI polish
+- What changed: Added email verification by 6 digit code or link, resend with a 60 second cooldown, forgot and reset password, and hash-only single-use tokens. Unverified users cannot publish tests or start attempts, and a password change ends old sessions. Added verification, reset and forgot pages plus banners. Polished the test editor, question editor, instructions and not found pages.
+- Files touched: `server/src/{config.ts, app.ts, middleware/requireAuth.ts, routes/auth.routes.ts, routes/email-auth.routes.ts, routes/tests.routes.ts, routes/attempts.routes.ts, services/email.ts, emails/*, utils/tokens.ts, utils/validators.ts}`, `client/src/{App.tsx, types/index.ts, api/auth.api.ts, components/layout/*, pages/*, index.css}`.
+- Approved by owner: yes
 
 ### 2026-12-10 Phase 4: results, grading and UI refresh
 - What changed: Added admin results table (search, status filter, CSV export), theory grading with total recompute and status rules, release results, full taker result review, and the takers list. Refreshed the UI with a shared design system and redesigned the landing, auth, dashboard and result pages.

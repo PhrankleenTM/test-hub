@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import { config } from './config';
 import { query } from './db';
 import { authRouter } from './routes/auth.routes';
+import { emailAuthRouter } from './routes/email-auth.routes';
 import { workspaceRouter } from './routes/workspace.routes';
 import { adminTestsRouter } from './routes/tests.routes';
 import { adminQuestionsRouter } from './routes/questions.routes';
@@ -27,6 +28,7 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/auth', emailAuthRouter);
 app.use('/api/workspaces', workspaceRouter);
 app.use('/api/admin/tests', adminTestsRouter);
 app.use('/api/admin', adminQuestionsRouter);

@@ -32,7 +32,12 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
 JWT_SECRET=a-long-random-string
 CLIENT_URL=http://localhost:5173
 NODE_ENV=development
+RESEND_API_KEY=
+EMAIL_FROM="TestHub <no-reply@yourdomain.com>"
+APP_URL=http://localhost:5173
 ```
+
+Without a `RESEND_API_KEY`, emails are logged to the server console instead of being sent.
 
 Run it:
 

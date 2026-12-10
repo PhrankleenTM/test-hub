@@ -1,7 +1,7 @@
 // button with a few styles
 import type { ButtonHTMLAttributes } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'success' | 'danger' | 'ghost';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
@@ -10,6 +10,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variantStyles: Record<Variant, string> = {
   primary: 'bg-primary text-white shadow-sm hover:bg-blue-800',
   secondary: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+  success: 'bg-green-700 text-white shadow-sm hover:bg-green-800',
   danger: 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100',
   ghost: 'text-slate-600 hover:bg-slate-100',
 };

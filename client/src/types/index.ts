@@ -8,6 +8,7 @@ export type User = {
   role: UserRole;
   candidateId: string | null;
   workspaceId: string;
+  emailVerified: boolean;
 };
 
 export type Workspace = {

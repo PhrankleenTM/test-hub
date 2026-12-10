@@ -100,6 +100,23 @@ export const gradeAttemptSchema = z.object({
     .min(1, 'Add at least one grade'),
 });
 
+export const verifyEmailSchema = z
+  .object({
+    token: z.string().trim().optional(),
+    code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6 digit code').optional(),
+  })
+  .refine((data) => data.token || data.code, 'Enter the code from your email');
+
+export const forgotPasswordSchema = z.object({
+  email: emailField,
+  workspaceSlug: z.string().trim().optional(),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, 'Reset token is missing'),
+  password: passwordField,
+});
+
 export const idSchema = z.string().uuid('Invalid id');
 
 // checks objective question rules

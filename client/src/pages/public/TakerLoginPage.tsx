@@ -53,6 +53,11 @@ export function TakerLoginPage() {
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? 'Logging in...' : 'Log in'}
         </Button>
+        <p className="text-center text-sm">
+          <Link className="text-slate-500 hover:underline" to="/forgot-password">
+            Forgot password?
+          </Link>
+        </p>
       </form>
     </AuthLayout>
   );

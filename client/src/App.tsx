@@ -7,6 +7,9 @@ import { AdminLoginPage } from './pages/public/AdminLoginPage';
 import { WorkspaceHomePage } from './pages/public/WorkspaceHomePage';
 import { TakerSignupPage } from './pages/public/TakerSignupPage';
 import { TakerLoginPage } from './pages/public/TakerLoginPage';
+import { VerifyEmailPage } from './pages/public/VerifyEmailPage';
+import { ForgotPasswordPage } from './pages/public/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { TestEditorPage } from './pages/admin/TestEditorPage';
 import { QuestionEditorPage } from './pages/admin/QuestionEditorPage';
@@ -28,6 +31,9 @@ function App() {
       <Route path="/w/:slug" element={<WorkspaceHomePage />} />
       <Route path="/w/:slug/signup" element={<TakerSignupPage />} />
       <Route path="/w/:slug/login" element={<TakerLoginPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
       <Route element={<ProtectedRoute role="admin" />}>
         <Route path="/admin" element={<AdminDashboardPage />} />

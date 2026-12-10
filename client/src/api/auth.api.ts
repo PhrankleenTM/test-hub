@@ -50,3 +50,28 @@ export function getMe() {
 export function getWorkspace(slug: string) {
   return api<WorkspaceLookup>(`/workspaces/${slug}`);
 }
+
+export function verifyEmail(input: { token?: string; code?: string }) {
+  return api<{ verified: boolean }>('/auth/verify-email', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function resendVerification() {
+  return api<{ sent: boolean }>('/auth/resend-verification', { method: 'POST' });
+}
+
+export function forgotPassword(input: { email: string; workspaceSlug?: string }) {
+  return api<{ message: string }>('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function resetPassword(input: { token: string; password: string }) {
+  return api<{ reset: boolean }>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}

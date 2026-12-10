@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from '../../components/layout/Logo';
+import { VerifyBanner } from '../../components/layout/VerifyBanner';
 import { useAuth } from '../../context/AuthContext';
 import { listTakerTests } from '../../api/attempts.api';
 import type { TakerTest } from '../../types';
@@ -61,6 +62,7 @@ export function TakerDashboardPage() {
       <main className="mx-auto max-w-5xl px-6 py-10">
         <h1 className="text-2xl font-semibold tracking-tight">My tests</h1>
         <p className="text-slate-500">Signed in as {user?.fullName}</p>
+        <VerifyBanner />
 
         <div className="mt-8">
         {loading && <p className="text-slate-500">Loading tests...</p>}

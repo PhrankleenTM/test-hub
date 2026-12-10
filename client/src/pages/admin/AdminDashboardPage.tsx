@@ -1,7 +1,8 @@
 // admin home
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Logo } from '../../components/layout/Logo';
+import { AdminHeader } from '../../components/layout/AdminHeader';
+import { VerifyBanner } from '../../components/layout/VerifyBanner';
 import { useAuth } from '../../context/AuthContext';
 import { createTest, listTests } from '../../api/tests.api';
 import type { Test } from '../../types';
@@ -15,7 +16,7 @@ import { Spinner } from '../../components/ui/Spinner';
 const statusTones = { draft: 'slate', published: 'green', closed: 'red' } as const;
 
 export function AdminDashboardPage() {
-  const { user, workspace, logout } = useAuth();
+  const { user, workspace } = useAuth();
   const navigate = useNavigate();
   const [tests, setTests] = useState<Test[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,29 +67,12 @@ export function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <Logo to="/admin" />
-          <div className="flex items-center gap-2 text-sm">
-            <Link
-              className="rounded-lg px-3 py-2 font-medium text-slate-600 hover:bg-slate-100"
-              to="/admin/takers"
-            >
-              Test takers
-            </Link>
-            <button
-              className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100"
-              onClick={logout}
-            >
-              Log out
-            </button>
-          </div>
-        </div>
-      </header>
+      <AdminHeader />
 
-      <main className="mx-auto max-w-5xl px-6 py-10">
+      <main className="mx-auto max-w-6xl px-6 py-10">
         <h1 className="text-2xl font-semibold tracking-tight">Admin dashboard</h1>
         <p className="text-slate-500">Welcome back, {user?.fullName}</p>
+        <VerifyBanner />
 
         <Card className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">

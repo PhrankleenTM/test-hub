@@ -224,6 +224,11 @@ adminTestsRouter.post('/:testId/publish', async (req, res) => {
   const testId = validate(idSchema, req.params.testId);
   const test = await findTest(testId, req.user!.workspaceId);
 
+  const me = await query('SELECT email_verified FROM users WHERE id = $1', [req.user!.userId]);
+  if (!me.rows[0]?.email_verified) {
+    throw new AppError(403, 'Verify your email before publishing tests');
+  }
+
   if (test.status === 'closed') {
     throw new AppError(409, 'This test is closed');
   }

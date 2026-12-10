@@ -7,4 +7,7 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || '',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   nodeEnv: process.env.NODE_ENV || 'development',
+  resendApiKey: process.env.RESEND_API_KEY || '',
+  emailFrom: process.env.EMAIL_FROM || 'TestHub <no-reply@example.com>',
+  appUrl: process.env.APP_URL || 'http://localhost:5173',
 };

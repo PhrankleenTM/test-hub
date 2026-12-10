@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getQuestion } from '../../api/questions.api';
 import type { Question } from '../../types';
 import { QuestionForm } from '../../components/admin/QuestionForm';
+import { AdminHeader } from '../../components/layout/AdminHeader';
+import { Card } from '../../components/ui/Card';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 
 export function QuestionEditorPage() {
@@ -43,24 +45,27 @@ export function QuestionEditorPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
-      <Link
-        className="text-sm text-slate-500 hover:underline"
-        to={question ? `/admin/tests/${question.testId}` : `/admin/tests/${testId}`}
-      >
-        Back to test
-      </Link>
-      <h1 className="mt-1 text-2xl font-bold">
-        {question ? 'Edit question' : 'Add question'}
-      </h1>
+    <div className="min-h-screen bg-slate-50">
+      <AdminHeader />
+      <main className="mx-auto max-w-2xl px-6 py-8">
+        <Link
+          className="text-sm text-slate-500 hover:underline"
+          to={question ? `/admin/tests/${question.testId}` : `/admin/tests/${testId}`}
+        >
+          Back to test
+        </Link>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          {question ? 'Edit question' : 'Add question'}
+        </h1>
 
-      <div className="mt-6 rounded-xl border border-slate-200 p-6">
-        <QuestionForm
-          testId={question?.testId ?? testId}
-          initial={question ?? undefined}
-          onSaved={handleSaved}
-        />
-      </div>
+        <Card className="mt-6">
+          <QuestionForm
+            testId={question?.testId ?? testId}
+            initial={question ?? undefined}
+            onSaved={handleSaved}
+          />
+        </Card>
+      </main>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { requireAuth } from '../middleware/requireAuth';
 import { AppError } from '../middleware/errorHandler';
 import { adminSignupSchema, loginSchema, takerSignupSchema, validate } from '../utils/validators';
 import { makeSlug } from '../utils/slug';
+import { sendVerificationEmail } from './email-auth.routes';
 
 export const authRouter = Router();
 
@@ -23,6 +24,7 @@ type SafeUser = {
   role: string;
   candidateId: string | null;
   workspaceId: string;
+  emailVerified: boolean;
 };
 
 type WorkspaceInfo = {
@@ -53,6 +55,7 @@ function toSafeUser(row: Record<string, unknown>): SafeUser {
     role: row.role as string,
     candidateId: (row.candidate_id as string | null) ?? null,
     workspaceId: row.workspace_id as string,
+    emailVerified: Boolean(row.email_verified),
   };
 }
 
@@ -125,6 +128,9 @@ authRouter.post('/admin/signup', async (req, res) => {
 
     await client.query('COMMIT');
     setAuthCookie(res, user);
+    sendVerificationEmail({ id: user.id, full_name: body.fullName, email }).catch((error) =>
+      console.error('Verification email failed:', error)
+    );
     res.status(201).json({ user, workspace: toWorkspace(workspace) });
   } catch (error) {
     await client.query('ROLLBACK');
@@ -162,6 +168,9 @@ authRouter.post('/taker/signup', async (req, res) => {
 
   const user = toSafeUser(result.rows[0]);
   setAuthCookie(res, user);
+  sendVerificationEmail({ id: user.id, full_name: body.fullName, email }).catch((error) =>
+    console.error('Verification email failed:', error)
+  );
   res.status(201).json({ user, workspace: toWorkspace(workspace) });
 });
 
@@ -218,7 +227,7 @@ authRouter.post('/logout', (_req, res) => {
 // returns the logged in user
 authRouter.get('/me', requireAuth, async (req, res) => {
   const result = await query(
-    `SELECT u.id, u.full_name, u.email, u.role, u.candidate_id, u.workspace_id,
+    `SELECT u.id, u.full_name, u.email, u.role, u.candidate_id, u.workspace_id, u.email_verified,
             w.name AS workspace_name, w.slug AS workspace_slug
      FROM users u JOIN workspaces w ON w.id = u.workspace_id
      WHERE u.id = $1`,

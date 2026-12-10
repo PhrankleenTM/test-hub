@@ -219,6 +219,12 @@ attemptsRouter.get('/tests/:testId', async (req, res) => {
 // start or resume an attempt
 attemptsRouter.post('/tests/:testId/start', async (req, res) => {
   const testId = validate(idSchema, req.params.testId);
+
+  const me = await query('SELECT email_verified FROM users WHERE id = $1', [req.user!.userId]);
+  if (!me.rows[0]?.email_verified) {
+    throw new AppError(403, 'Verify your email before starting tests');
+  }
+
   const client = await pool.connect();
 
   try {
