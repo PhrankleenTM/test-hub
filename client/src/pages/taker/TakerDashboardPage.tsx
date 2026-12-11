@@ -42,6 +42,16 @@ export function TakerDashboardPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // apply the workspace colour
+  useEffect(() => {
+    if (workspace?.primaryColor) {
+      document.documentElement.style.setProperty('--color-primary', workspace.primaryColor);
+    }
+    return () => {
+      document.documentElement.style.removeProperty('--color-primary');
+    };
+  }, [workspace]);
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">

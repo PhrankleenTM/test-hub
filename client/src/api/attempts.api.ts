@@ -17,8 +17,11 @@ export function getTakerTest(testId: string) {
   return api<TakerTestInfo>(`/taker/tests/${testId}`);
 }
 
-export function startAttempt(testId: string) {
-  return api<StartAttemptResponse>(`/taker/tests/${testId}/start`, { method: 'POST' });
+export function startAttempt(testId: string, accessCode?: string) {
+  return api<StartAttemptResponse>(`/taker/tests/${testId}/start`, {
+    method: 'POST',
+    body: JSON.stringify({ accessCode: accessCode || undefined }),
+  });
 }
 
 export function getAttempt(attemptId: string) {

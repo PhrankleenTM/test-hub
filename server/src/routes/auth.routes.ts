@@ -31,10 +31,14 @@ type WorkspaceInfo = {
   id: string;
   name: string;
   slug: string;
+  logoUrl: string | null;
+  primaryColor: string | null;
+  welcomeMessage: string | null;
+  contactEmail: string | null;
 };
 
 // sets the login cookie
-function setAuthCookie(res: Response, user: SafeUser) {
+export function setAuthCookie(res: Response, user: SafeUser) {
   const payload = { userId: user.id, workspaceId: user.workspaceId, role: user.role };
   const token = jwt.sign(payload, config.jwtSecret, { expiresIn: '7d' });
 
@@ -61,7 +65,15 @@ function toSafeUser(row: Record<string, unknown>): SafeUser {
 
 // picks workspace fields
 function toWorkspace(row: Record<string, unknown>): WorkspaceInfo {
-  return { id: row.id as string, name: row.name as string, slug: row.slug as string };
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    slug: row.slug as string,
+    logoUrl: (row.logo_url as string | null) ?? null,
+    primaryColor: (row.primary_color as string | null) ?? null,
+    welcomeMessage: (row.welcome_message as string | null) ?? null,
+    contactEmail: (row.contact_email as string | null) ?? null,
+  };
 }
 
 // finds a workspace by slug
@@ -182,14 +194,16 @@ authRouter.post('/login', async (req, res) => {
 
   if (body.workspaceSlug) {
     result = await query(
-      `SELECT u.*, w.name AS workspace_name, w.slug AS workspace_slug
+      `SELECT u.*, w.name AS workspace_name, w.slug AS workspace_slug,
+         w.logo_url, w.primary_color, w.welcome_message, w.contact_email
        FROM users u JOIN workspaces w ON w.id = u.workspace_id
        WHERE u.email = $1 AND w.slug = $2`,
       [email, body.workspaceSlug]
     );
   } else {
     result = await query(
-      `SELECT u.*, w.name AS workspace_name, w.slug AS workspace_slug
+      `SELECT u.*, w.name AS workspace_name, w.slug AS workspace_slug,
+         w.logo_url, w.primary_color, w.welcome_message, w.contact_email
        FROM users u JOIN workspaces w ON w.id = u.workspace_id
        WHERE u.email = $1 AND u.role IN ('owner', 'admin')`,
       [email]
@@ -214,6 +228,10 @@ authRouter.post('/login', async (req, res) => {
       id: userRow.workspace_id,
       name: userRow.workspace_name,
       slug: userRow.workspace_slug,
+      logoUrl: userRow.logo_url,
+      primaryColor: userRow.primary_color,
+      welcomeMessage: userRow.welcome_message,
+      contactEmail: userRow.contact_email,
     },
   });
 });
@@ -228,7 +246,8 @@ authRouter.post('/logout', (_req, res) => {
 authRouter.get('/me', requireAuth, async (req, res) => {
   const result = await query(
     `SELECT u.id, u.full_name, u.email, u.role, u.candidate_id, u.workspace_id, u.email_verified,
-            w.name AS workspace_name, w.slug AS workspace_slug
+            w.name AS workspace_name, w.slug AS workspace_slug, w.logo_url, w.primary_color,
+            w.welcome_message, w.contact_email
      FROM users u JOIN workspaces w ON w.id = u.workspace_id
      WHERE u.id = $1`,
     [req.user!.userId]
@@ -245,6 +264,10 @@ authRouter.get('/me', requireAuth, async (req, res) => {
       id: row.workspace_id,
       name: row.workspace_name,
       slug: row.workspace_slug,
+      logoUrl: row.logo_url,
+      primaryColor: row.primary_color,
+      welcomeMessage: row.welcome_message,
+      contactEmail: row.contact_email,
     },
   });
 });

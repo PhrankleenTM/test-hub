@@ -10,6 +10,7 @@ import {
   answerInputSchema,
   attemptEventSchema,
   idSchema,
+  startAttemptSchema,
   validate,
 } from '../utils/validators';
 
@@ -224,12 +225,14 @@ attemptsRouter.get('/tests/:testId', async (req, res) => {
     attemptsUsed: Number(test.attempts_used),
     availableFrom: test.available_from,
     availableUntil: test.available_until,
+    hasAccessCode: Boolean(test.access_code),
   });
 });
 
 // start or resume an attempt
 attemptsRouter.post('/tests/:testId/start', async (req, res) => {
   const testId = validate(idSchema, req.params.testId);
+  const body = validate(startAttemptSchema, req.body ?? {});
 
   const me = await query('SELECT email_verified FROM users WHERE id = $1', [req.user!.userId]);
   if (!me.rows[0]?.email_verified) {
@@ -250,6 +253,10 @@ attemptsRouter.post('/tests/:testId/start', async (req, res) => {
       throw new AppError(404, 'Test not found or not published');
     }
     checkAvailability(test);
+
+    if (test.access_code && body.accessCode !== test.access_code) {
+      throw new AppError(403, 'Wrong access code');
+    }
 
     // resume an unfinished attempt
     const existing = await client.query(

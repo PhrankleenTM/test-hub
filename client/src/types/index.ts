@@ -15,11 +15,19 @@ export type Workspace = {
   id: string;
   name: string;
   slug: string;
+  logoUrl?: string | null;
+  primaryColor?: string | null;
+  welcomeMessage?: string | null;
+  contactEmail?: string | null;
 };
 
 export type WorkspaceLookup = {
   name: string;
   slug: string;
+  logoUrl: string | null;
+  primaryColor: string | null;
+  welcomeMessage: string | null;
+  contactEmail: string | null;
 };
 
 export type TestStatus = 'draft' | 'published' | 'closed';
@@ -43,6 +51,7 @@ export type Test = {
   negativeMarkingEnabled: boolean;
   negativeMarkFraction: number;
   partialCreditMultiple: boolean;
+  accessCode: string | null;
   questionCount?: number;
   attemptCount?: number;
   createdAt: string;
@@ -113,6 +122,7 @@ export type TestInput = {
   negativeMarkingEnabled?: boolean;
   negativeMarkFraction?: number;
   partialCreditMultiple?: boolean;
+  accessCode?: string | null;
   availableFrom?: string | null;
   availableUntil?: string | null;
 };
@@ -148,6 +158,7 @@ export type TakerTestInfo = {
   attemptsUsed: number;
   availableFrom: string | null;
   availableUntil: string | null;
+  hasAccessCode: boolean;
 };
 
 export type AttemptOption = {
@@ -320,4 +331,24 @@ export type ImportPreview = {
   rows: ImportedRow[];
   total: number;
   validCount: number;
+};
+
+export type TeamMember = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  joinedAt: string;
+};
+
+export type Invitation = {
+  id: string;
+  email: string;
+  expiresAt: string;
+  createdAt: string;
+};
+
+export type TeamResponse = {
+  members: TeamMember[];
+  invitations: Invitation[];
 };

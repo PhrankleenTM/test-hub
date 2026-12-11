@@ -18,6 +18,9 @@ import { GradeAttemptPage } from './pages/admin/GradeAttemptPage';
 import { TakersListPage } from './pages/admin/TakersListPage';
 import { QuestionBankPage } from './pages/admin/QuestionBankPage';
 import { ImportQuestionsPage } from './pages/admin/ImportQuestionsPage';
+import { TeamPage } from './pages/admin/TeamPage';
+import { BrandingPage } from './pages/admin/BrandingPage';
+import { AcceptInvitePage } from './pages/public/AcceptInvitePage';
 import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
 import { TestInstructionsPage } from './pages/taker/TestInstructionsPage';
 import { TakeTestPage } from './pages/taker/TakeTestPage';
@@ -36,6 +39,7 @@ function App() {
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+      <Route path="/accept-invite/:token" element={<AcceptInvitePage />} />
 
       <Route element={<ProtectedRoute role="admin" />}>
         <Route path="/admin" element={<AdminDashboardPage />} />
@@ -47,6 +51,8 @@ function App() {
         <Route path="/admin/takers" element={<TakersListPage />} />
         <Route path="/admin/bank" element={<QuestionBankPage />} />
         <Route path="/admin/tests/:testId/import" element={<ImportQuestionsPage />} />
+        <Route path="/admin/team" element={<TeamPage />} />
+        <Route path="/admin/branding" element={<BrandingPage />} />
       </Route>
 
       <Route element={<ProtectedRoute role="test_taker" />}>

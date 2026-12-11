@@ -13,6 +13,7 @@ export function TestInstructionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [accessCode, setAccessCode] = useState('');
 
   useEffect(() => {
     getTakerTest(testId)
@@ -25,7 +26,7 @@ export function TestInstructionsPage() {
     setError('');
     setStarting(true);
     try {
-      const data = await startAttempt(testId);
+      const data = await startAttempt(testId, accessCode || undefined);
       navigate(`/taker/attempts/${data.attemptId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start the test');
@@ -101,10 +102,21 @@ export function TestInstructionsPage() {
 
         {error && <div className="mt-4"><ErrorMessage message={error} /></div>}
 
+        {test.hasAccessCode && (
+          <label className="mt-6 block max-w-xs">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Access code</span>
+            <input
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
+              value={accessCode}
+              onChange={(event) => setAccessCode(event.target.value)}
+            />
+          </label>
+        )}
+
         <button
           className="mt-6 rounded-lg bg-primary px-5 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
           onClick={handleStart}
-          disabled={starting || !attemptsLeft}
+          disabled={starting || !attemptsLeft || (test.hasAccessCode && !accessCode)}
         >
           {!attemptsLeft ? 'No attempts left' : starting ? 'Starting...' : 'Start test'}
         </button>

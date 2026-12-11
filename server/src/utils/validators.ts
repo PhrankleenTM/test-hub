@@ -48,6 +48,7 @@ export const testCreateSchema = z.object({
   negativeMarkingEnabled: z.boolean().default(false),
   negativeMarkFraction: z.coerce.number().min(0).max(1).default(0),
   partialCreditMultiple: z.boolean().default(false),
+  accessCode: z.string().trim().max(50).nullable().optional(),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
 });
@@ -66,6 +67,7 @@ export const testUpdateSchema = z.object({
   negativeMarkingEnabled: z.boolean().optional(),
   negativeMarkFraction: z.coerce.number().min(0).max(1).optional(),
   partialCreditMultiple: z.boolean().optional(),
+  accessCode: z.string().trim().max(50).nullable().optional(),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
 });
@@ -142,6 +144,31 @@ export const importConfirmSchema = z.object({
   target: z.enum(['test', 'bank']),
   testId: z.string().uuid().optional(),
   rows: z.array(z.record(z.string(), z.unknown())).min(1).max(500),
+});
+
+export const startAttemptSchema = z.object({
+  accessCode: z.string().trim().optional(),
+});
+
+export const inviteSchema = z.object({
+  email: emailField,
+});
+
+export const acceptInviteSchema = z.object({
+  token: z.string().min(1, 'Invite token is missing'),
+  fullName: z.string().trim().min(2, 'Please enter your full name'),
+  password: passwordField,
+});
+
+export const brandingSchema = z.object({
+  logoUrl: imageUrlField,
+  primaryColor: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #1d4ed8')
+    .optional(),
+  welcomeMessage: z.string().trim().nullable().optional(),
+  contactEmail: z.string().trim().email('Enter a valid email').nullable().optional(),
 });
 
 export const idSchema = z.string().uuid('Invalid id');

@@ -38,6 +38,7 @@ function toTest(row: Row) {
     negativeMarkingEnabled: row.negative_marking_enabled,
     negativeMarkFraction: Number(row.negative_mark_fraction),
     partialCreditMultiple: row.partial_credit_multiple,
+    accessCode: row.access_code,
     questionCount: row.question_count === undefined ? undefined : Number(row.question_count),
     attemptCount: row.attempt_count === undefined ? undefined : Number(row.attempt_count),
     createdAt: row.created_at,
@@ -79,8 +80,9 @@ adminTestsRouter.post('/', async (req, res) => {
     `INSERT INTO tests (workspace_id, created_by, title, description, instructions,
        duration_minutes, pass_mark_percent, max_attempts, shuffle_questions, shuffle_options,
        show_result_immediately, available_from, available_until,
-       random_question_count, negative_marking_enabled, negative_mark_fraction, partial_credit_multiple)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+       random_question_count, negative_marking_enabled, negative_mark_fraction, partial_credit_multiple,
+       access_code)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
      RETURNING *`,
     [
       req.user!.workspaceId,
@@ -100,6 +102,7 @@ adminTestsRouter.post('/', async (req, res) => {
       body.negativeMarkingEnabled,
       body.negativeMarkFraction,
       body.partialCreditMultiple,
+      body.accessCode || null,
     ]
   );
 
@@ -187,6 +190,7 @@ adminTestsRouter.put('/:testId', async (req, res) => {
     negativeMarkFraction:
       body.negativeMarkFraction ?? Number(existing.negative_mark_fraction),
     partialCreditMultiple: body.partialCreditMultiple ?? existing.partial_credit_multiple,
+    accessCode: body.accessCode !== undefined ? body.accessCode : existing.access_code,
     availableFrom:
       body.availableFrom !== undefined ? body.availableFrom : existing.available_from,
     availableUntil:
@@ -198,8 +202,8 @@ adminTestsRouter.put('/:testId', async (req, res) => {
        pass_mark_percent=$5, max_attempts=$6, shuffle_questions=$7, shuffle_options=$8,
        show_result_immediately=$9, available_from=$10, available_until=$11,
        random_question_count=$12, negative_marking_enabled=$13, negative_mark_fraction=$14,
-       partial_credit_multiple=$15, updated_at=now()
-     WHERE id=$16 AND workspace_id=$17
+       partial_credit_multiple=$15, access_code=$16, updated_at=now()
+     WHERE id=$17 AND workspace_id=$18
      RETURNING *`,
     [
       next.title,
@@ -217,6 +221,7 @@ adminTestsRouter.put('/:testId', async (req, res) => {
       next.negativeMarkingEnabled,
       next.negativeMarkFraction,
       next.partialCreditMultiple,
+      next.accessCode,
       testId,
       req.user!.workspaceId,
     ]

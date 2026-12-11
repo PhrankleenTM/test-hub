@@ -75,3 +75,15 @@ export function resetPassword(input: { token: string; password: string }) {
     body: JSON.stringify(input),
   });
 }
+
+export function updateBranding(input: {
+  logoUrl?: string | null;
+  primaryColor?: string;
+  welcomeMessage?: string | null;
+  contactEmail?: string | null;
+}) {
+  return api<WorkspaceLookup>('/admin/workspace/branding', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}

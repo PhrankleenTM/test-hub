@@ -12,13 +12,12 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-09
-- Last completed step: Phase 6 question power features. Images (signed uploads), short answer type, negative marking, partial credit, random question pools, question bank and bulk import.
-- Currently working on: nothing, waiting for approval to start Phase 7
+- Last completed step: Phase 7 team, access codes and branding. Admin invitations and acceptance, owner-only team and branding actions, test access codes, workspace branding applied on taker pages.
+- Currently working on: nothing, waiting for approval to start Phase 8
 
 ## 3. Next Steps
 
-1. Approve Phase 7: team, access codes and branding.
-2. Add Cloudinary credentials to `server/.env` to test real image uploads.
+1. Approve Phase 8: payments (plans, subscriptions, plan limits, paid tests, webhooks, billing and earnings pages).
 
 ## 4. Tech Stack
 
@@ -73,6 +72,8 @@ CBT/
         bank.routes.ts  <- question bank and copies
         import.routes.ts <- template, preview and confirm
         uploads.routes.ts <- signed Cloudinary uploads
+        team.routes.ts  <- team, invitations and accepting an invite
+        workspace.routes.ts <- public lookup and owner branding
       services/
         grading.ts      <- pure marking function
         attemptTimer.ts <- seconds left and expiry helpers
@@ -81,6 +82,7 @@ CBT/
       emails/
         verifyEmail.ts  <- verification email html
         resetPassword.ts <- reset email html
+        invitation.ts   <- team invite email html
       utils/
         slug.ts         <- makes workspace slugs
         validators.ts   <- Zod schemas
@@ -101,6 +103,7 @@ CBT/
         bank.api.ts     <- bank, copy and save calls
         import.api.ts   <- template, preview and confirm
         uploads.api.ts  <- signed upload call
+        team.api.ts     <- team and invite calls
       context/
         AuthContext.tsx <- who is logged in
       components/
@@ -108,11 +111,11 @@ CBT/
         ui/Button.tsx, Input.tsx, ErrorMessage.tsx, Badge.tsx, Card.tsx, Spinner.tsx, EmptyState.tsx, ImageUpload.tsx
         admin/TestSettingsForm.tsx, AdminQuestionList.tsx, QuestionForm.tsx, AddFromBank.tsx
         test/TimerBar.tsx, QuestionNavigator.tsx, OptionList.tsx, QuestionCard.tsx
-      hooks/useAutosave.ts
+      hooks/useAutosave.ts, useWorkspaceBranding.ts
       utils/formatTime.ts, csv.ts, tokens.ts
       pages/
-        public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage
-        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx
+        public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage, AcceptInvitePage
+        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx
         taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx
         NotFoundPage.tsx
       types/index.ts    <- shared types
@@ -140,7 +143,8 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Taker result review | Done | `ResultPage.tsx` |
 | Email verification and reset | Done | `server/src/routes/email-auth.routes.ts`, `client/src/pages/public/VerifyEmailPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` |
 | Question power features | Done | `QuestionForm.tsx`, `QuestionBankPage.tsx`, `ImportQuestionsPage.tsx`, `server/src/services/importParser.ts` |
-| Team, access codes, branding | Not started | Phase 7 |
+| Team, access codes, branding | Done | `server/src/routes/team.routes.ts`, `client/src/pages/admin/TeamPage.tsx`, `BrandingPage.tsx` |
+| Payments and plans | Not started | Phase 8 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
 ## 7. Database
@@ -196,6 +200,12 @@ Tables: workspaces, users, tests, questions, options, attempts, answers, email_t
 | POST | `/api/admin/import/preview` | Done | Parse a file, report errors, save nothing |
 | POST | `/api/admin/import/confirm` | Done | Import valid rows into a test or the bank |
 | POST | `/api/uploads/sign` | Done | Signed Cloudinary upload (needs credentials) |
+| GET | `/api/admin/team` | Done | Members and pending invitations |
+| POST | `/api/admin/team/invite` | Done | Owner invites an admin |
+| DELETE | `/api/admin/team/invitations/:id` | Done | Owner revokes an invitation |
+| DELETE | `/api/admin/team/members/:userId` | Done | Owner removes an invited admin |
+| POST | `/api/auth/accept-invite` | Done | Accept an invitation and log in |
+| PUT | `/api/admin/workspace/branding` | Done | Owner updates logo, colour, message, contact |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -249,6 +259,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 - Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 
 ## 14. Change Log
+
+### 2026-12-11 Phase 7: team, access codes and branding
+- What changed: Added admin invitations with email links, acceptance, revocation and member removal (created data moves to the owner). Added owner-only branding (logo, colour, welcome message, contact email) applied to taker pages. Tests can now require an access code that the server checks before starting.
+- Files touched: `server/src/{app.ts, routes/{team,workspace,attempts,tests,auth}.routes.ts, emails/invitation.ts, utils/validators.ts}`, `client/src/{App.tsx, types/index.ts, api/{auth,attempts,team}.api.ts, hooks/useWorkspaceBranding.ts, components/{layout,admin}/*, pages/*}`.
+- Approved by owner: yes
 
 ### 2026-12-11 Phase 6: question power features
 - What changed: Added short answer questions, negative marking, partial credit for multiple choice, random question pools, question images via signed Cloudinary uploads, a reusable question bank (copy in both directions, independent copies), and bulk CSV/XLSX import with a preview and row errors.

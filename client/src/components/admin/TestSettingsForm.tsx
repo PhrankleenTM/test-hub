@@ -36,6 +36,7 @@ export function TestSettingsForm({ test, onSaved }: Props) {
   const [negativeEnabled, setNegativeEnabled] = useState(test.negativeMarkingEnabled);
   const [negativeFraction, setNegativeFraction] = useState(String(test.negativeMarkFraction));
   const [partialCredit, setPartialCredit] = useState(test.partialCreditMultiple);
+  const [accessCode, setAccessCode] = useState(test.accessCode ?? '');
   const [availableFrom, setAvailableFrom] = useState(toLocalInput(test.availableFrom));
   const [availableUntil, setAvailableUntil] = useState(toLocalInput(test.availableUntil));
   const [error, setError] = useState('');
@@ -63,6 +64,7 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         negativeMarkingEnabled: negativeEnabled,
         negativeMarkFraction: Number(negativeFraction),
         partialCreditMultiple: partialCredit,
+        accessCode: accessCode.trim() || null,
         availableFrom: availableFrom ? new Date(availableFrom).toISOString() : null,
         availableUntil: availableUntil ? new Date(availableUntil).toISOString() : null,
       });
@@ -208,6 +210,13 @@ export function TestSettingsForm({ test, onSaved }: Props) {
           </div>
         </div>
       </fieldset>
+
+      <Input
+        label="Access code (optional)"
+        value={accessCode}
+        onChange={setAccessCode}
+        hint="Takers must type this before starting"
+      />
 
       {locked && (
         <p className="text-sm text-slate-500">

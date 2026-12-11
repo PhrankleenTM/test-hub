@@ -7,9 +7,11 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { signupTaker } from '../../api/auth.api';
 import { useAuth } from '../../context/AuthContext';
+import { useWorkspaceBranding } from '../../hooks/useWorkspaceBranding';
 
 export function TakerSignupPage() {
   const { slug = '' } = useParams();
+  const { workspace: brand } = useWorkspaceBranding(slug);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,6 +47,7 @@ export function TakerSignupPage() {
     <AuthLayout
       title="Sign up to take tests"
       subtitle="Create your account in this workspace."
+      brand={brand}
       footer={
         <>
           Already have an account?{' '}
