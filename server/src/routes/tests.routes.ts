@@ -34,6 +34,10 @@ function toTest(row: Row) {
     availableFrom: row.available_from,
     availableUntil: row.available_until,
     status: row.status,
+    randomQuestionCount: row.random_question_count,
+    negativeMarkingEnabled: row.negative_marking_enabled,
+    negativeMarkFraction: Number(row.negative_mark_fraction),
+    partialCreditMultiple: row.partial_credit_multiple,
     questionCount: row.question_count === undefined ? undefined : Number(row.question_count),
     attemptCount: row.attempt_count === undefined ? undefined : Number(row.attempt_count),
     createdAt: row.created_at,
@@ -74,8 +78,9 @@ adminTestsRouter.post('/', async (req, res) => {
   const result = await query(
     `INSERT INTO tests (workspace_id, created_by, title, description, instructions,
        duration_minutes, pass_mark_percent, max_attempts, shuffle_questions, shuffle_options,
-       show_result_immediately, available_from, available_until)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       show_result_immediately, available_from, available_until,
+       random_question_count, negative_marking_enabled, negative_mark_fraction, partial_credit_multiple)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
      RETURNING *`,
     [
       req.user!.workspaceId,
@@ -91,6 +96,10 @@ adminTestsRouter.post('/', async (req, res) => {
       body.showResultImmediately,
       body.availableFrom || null,
       body.availableUntil || null,
+      body.randomQuestionCount ?? null,
+      body.negativeMarkingEnabled,
+      body.negativeMarkFraction,
+      body.partialCreditMultiple,
     ]
   );
 
@@ -148,6 +157,10 @@ adminTestsRouter.put('/:testId', async (req, res) => {
       'maxAttempts',
       'shuffleQuestions',
       'shuffleOptions',
+      'randomQuestionCount',
+      'negativeMarkingEnabled',
+      'negativeMarkFraction',
+      'partialCreditMultiple',
     ];
     const usedLockedField = lockedFields.find((field) => body[field as keyof typeof body] !== undefined);
     if (usedLockedField) {
@@ -165,6 +178,15 @@ adminTestsRouter.put('/:testId', async (req, res) => {
     shuffleQuestions: body.shuffleQuestions ?? existing.shuffle_questions,
     shuffleOptions: body.shuffleOptions ?? existing.shuffle_options,
     showResultImmediately: body.showResultImmediately ?? existing.show_result_immediately,
+    randomQuestionCount:
+      body.randomQuestionCount !== undefined
+        ? body.randomQuestionCount
+        : existing.random_question_count,
+    negativeMarkingEnabled:
+      body.negativeMarkingEnabled ?? existing.negative_marking_enabled,
+    negativeMarkFraction:
+      body.negativeMarkFraction ?? Number(existing.negative_mark_fraction),
+    partialCreditMultiple: body.partialCreditMultiple ?? existing.partial_credit_multiple,
     availableFrom:
       body.availableFrom !== undefined ? body.availableFrom : existing.available_from,
     availableUntil:
@@ -174,8 +196,10 @@ adminTestsRouter.put('/:testId', async (req, res) => {
   const result = await query(
     `UPDATE tests SET title=$1, description=$2, instructions=$3, duration_minutes=$4,
        pass_mark_percent=$5, max_attempts=$6, shuffle_questions=$7, shuffle_options=$8,
-       show_result_immediately=$9, available_from=$10, available_until=$11, updated_at=now()
-     WHERE id=$12 AND workspace_id=$13
+       show_result_immediately=$9, available_from=$10, available_until=$11,
+       random_question_count=$12, negative_marking_enabled=$13, negative_mark_fraction=$14,
+       partial_credit_multiple=$15, updated_at=now()
+     WHERE id=$16 AND workspace_id=$17
      RETURNING *`,
     [
       next.title,
@@ -189,6 +213,10 @@ adminTestsRouter.put('/:testId', async (req, res) => {
       next.showResultImmediately,
       next.availableFrom,
       next.availableUntil,
+      next.randomQuestionCount,
+      next.negativeMarkingEnabled,
+      next.negativeMarkFraction,
+      next.partialCreditMultiple,
       testId,
       req.user!.workspaceId,
     ]
@@ -234,7 +262,7 @@ adminTestsRouter.post('/:testId/publish', async (req, res) => {
   }
 
   const questionsResult = await query(
-    `SELECT q.id, q.type, q.position,
+    `SELECT q.id, q.type, q.position, q.accepted_answers,
        (SELECT count(*) FROM options o WHERE o.question_id = q.id) AS option_count,
        (SELECT count(*) FROM options o WHERE o.question_id = q.id AND o.is_correct) AS correct_count
      FROM questions q WHERE q.test_id = $1 ORDER BY q.position`,
@@ -245,11 +273,24 @@ adminTestsRouter.post('/:testId/publish', async (req, res) => {
     throw new AppError(400, 'Add at least 1 question before publishing');
   }
 
+  if (test.random_question_count && test.random_question_count > questionsResult.rows.length) {
+    throw new AppError(
+      400,
+      `The random pool asks for ${test.random_question_count} questions but only ${questionsResult.rows.length} exist`
+    );
+  }
+
   for (const question of questionsResult.rows) {
     const optionCount = Number(question.option_count);
     const correctCount = Number(question.correct_count);
 
     if (question.type === 'theory') {
+      continue;
+    }
+    if (question.type === 'short_answer') {
+      if (!question.accepted_answers || question.accepted_answers.length === 0) {
+        throw new AppError(400, `Question ${question.position} needs an accepted answer`);
+      }
       continue;
     }
     if (optionCount < 2) {

@@ -12,6 +12,9 @@ import { adminTestsRouter } from './routes/tests.routes';
 import { adminQuestionsRouter } from './routes/questions.routes';
 import { attemptsRouter } from './routes/attempts.routes';
 import { adminResultsRouter, resultsRouter } from './routes/results.routes';
+import { bankRouter } from './routes/bank.routes';
+import { importRouter } from './routes/import.routes';
+import { uploadsRouter } from './routes/uploads.routes';
 import { errorHandler } from './middleware/errorHandler';
 
 export const app = express();
@@ -33,6 +36,9 @@ app.use('/api/workspaces', workspaceRouter);
 app.use('/api/admin/tests', adminTestsRouter);
 app.use('/api/admin', adminQuestionsRouter);
 app.use('/api/admin', adminResultsRouter);
+app.use('/api/admin', bankRouter);
+app.use('/api/admin', importRouter);
+app.use('/api/uploads', uploadsRouter);
 app.use('/api/taker', attemptsRouter);
 app.use('/api/taker', resultsRouter);
 

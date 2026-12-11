@@ -39,18 +39,28 @@ export type Test = {
   availableFrom: string | null;
   availableUntil: string | null;
   status: TestStatus;
+  randomQuestionCount: number | null;
+  negativeMarkingEnabled: boolean;
+  negativeMarkFraction: number;
+  partialCreditMultiple: boolean;
   questionCount?: number;
   attemptCount?: number;
   createdAt: string;
   updatedAt: string;
 };
 
-export type QuestionType = 'single_choice' | 'multiple_choice' | 'true_false' | 'theory';
+export type QuestionType =
+  | 'single_choice'
+  | 'multiple_choice'
+  | 'true_false'
+  | 'short_answer'
+  | 'theory';
 
 export type Option = {
   id: string;
   optionText: string;
   isCorrect: boolean;
+  imageUrl: string | null;
   position: number;
 };
 
@@ -63,6 +73,8 @@ export type Question = {
   position: number;
   modelAnswer: string | null;
   explanation: string | null;
+  imageUrl: string | null;
+  acceptedAnswers: string[];
   options: Option[];
 };
 
@@ -73,6 +85,7 @@ export type TestDetail = Test & {
 export type OptionInput = {
   optionText: string;
   isCorrect: boolean;
+  imageUrl?: string | null;
 };
 
 export type QuestionInput = {
@@ -81,6 +94,8 @@ export type QuestionInput = {
   marks: number;
   modelAnswer?: string | null;
   explanation?: string | null;
+  imageUrl?: string | null;
+  acceptedAnswers: string[];
   options: OptionInput[];
 };
 
@@ -94,6 +109,10 @@ export type TestInput = {
   shuffleQuestions?: boolean;
   shuffleOptions?: boolean;
   showResultImmediately?: boolean;
+  randomQuestionCount?: number | null;
+  negativeMarkingEnabled?: boolean;
+  negativeMarkFraction?: number;
+  partialCreditMultiple?: boolean;
   availableFrom?: string | null;
   availableUntil?: string | null;
 };
@@ -134,6 +153,7 @@ export type TakerTestInfo = {
 export type AttemptOption = {
   id: string;
   optionText: string;
+  imageUrl: string | null;
   position: number;
 };
 
@@ -143,6 +163,7 @@ export type AttemptQuestion = {
   questionText: string;
   marks: number;
   position: number;
+  imageUrl: string | null;
   options: AttemptOption[];
 };
 
@@ -264,4 +285,39 @@ export type TakerRow = {
   candidateId: string | null;
   joinedAt: string;
   attemptCount: number;
+};
+
+export type BankQuestion = {
+  id: string;
+  type: QuestionType;
+  questionText: string;
+  marks: number;
+  subject: string | null;
+  tags: string[];
+  imageUrl: string | null;
+  acceptedAnswers: string[];
+  modelAnswer: string | null;
+  explanation: string | null;
+  createdAt: string;
+  options: Option[];
+};
+
+export type ImportedRow = {
+  rowNumber: number;
+  raw: Record<string, unknown>;
+  errors: string[];
+  question: {
+    type: string;
+    questionText: string;
+    marks: number;
+    options: { optionText: string; isCorrect: boolean }[];
+    acceptedAnswers: string[];
+    explanation: string | null;
+  } | null;
+};
+
+export type ImportPreview = {
+  rows: ImportedRow[];
+  total: number;
+  validCount: number;
 };

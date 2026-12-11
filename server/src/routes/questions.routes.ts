@@ -5,7 +5,7 @@ import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
 import {
-  checkQuestionOptions,
+  checkQuestion,
   idSchema,
   moveQuestionSchema,
   questionInputSchema,
@@ -29,10 +29,13 @@ function toQuestion(row: Row, options: Row[]) {
     position: row.position,
     modelAnswer: row.model_answer,
     explanation: row.explanation,
+    imageUrl: row.image_url,
+    acceptedAnswers: row.accepted_answers ?? [],
     options: options.map((option) => ({
       id: option.id,
       optionText: option.option_text,
       isCorrect: option.is_correct,
+      imageUrl: option.image_url,
       position: option.position,
     })),
   };
@@ -89,7 +92,7 @@ adminQuestionsRouter.post('/tests/:testId/questions', async (req, res) => {
     throw new AppError(403, 'Questions can only be added while the test is a draft');
   }
 
-  checkQuestionOptions(body.type, body.options);
+  checkQuestion(body);
 
   const client = await pool.connect();
   try {
@@ -101,8 +104,8 @@ adminQuestionsRouter.post('/tests/:testId/questions', async (req, res) => {
     );
 
     const questionResult = await client.query(
-      `INSERT INTO questions (test_id, type, question_text, marks, position, model_answer, explanation)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      `INSERT INTO questions (test_id, type, question_text, marks, position, model_answer, explanation, image_url, accepted_answers)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
       [
         testId,
         body.type,
@@ -111,6 +114,8 @@ adminQuestionsRouter.post('/tests/:testId/questions', async (req, res) => {
         positionResult.rows[0].next_position,
         body.modelAnswer || null,
         body.explanation || null,
+        body.imageUrl || null,
+        body.acceptedAnswers,
       ]
     );
     const question = questionResult.rows[0];
@@ -118,9 +123,9 @@ adminQuestionsRouter.post('/tests/:testId/questions', async (req, res) => {
     const options: Row[] = [];
     for (const [index, option] of body.options.entries()) {
       const optionResult = await client.query(
-        `INSERT INTO options (question_id, option_text, is_correct, position)
-         VALUES ($1,$2,$3,$4) RETURNING *`,
-        [question.id, option.optionText, option.isCorrect, index + 1]
+        `INSERT INTO options (question_id, option_text, is_correct, position, image_url)
+         VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+        [question.id, option.optionText, option.isCorrect, index + 1, option.imageUrl || null]
       );
       options.push(optionResult.rows[0]);
     }
@@ -147,21 +152,24 @@ adminQuestionsRouter.put('/questions/:questionId', async (req, res) => {
   const questionId = validate(idSchema, req.params.questionId);
   const body = validate(questionInputSchema, req.body);
   await findQuestionForAdmin(questionId, req.user!.workspaceId);
-  checkQuestionOptions(body.type, body.options);
+  checkQuestion(body);
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
     await client.query(
-      `UPDATE questions SET type=$1, question_text=$2, marks=$3, model_answer=$4, explanation=$5
-       WHERE id=$6`,
+      `UPDATE questions SET type=$1, question_text=$2, marks=$3, model_answer=$4, explanation=$5,
+         image_url=$6, accepted_answers=$7
+       WHERE id=$8`,
       [
         body.type,
         body.questionText,
         body.marks,
         body.modelAnswer || null,
         body.explanation || null,
+        body.imageUrl || null,
+        body.acceptedAnswers,
         questionId,
       ]
     );
@@ -170,9 +178,9 @@ adminQuestionsRouter.put('/questions/:questionId', async (req, res) => {
 
     for (const [index, option] of body.options.entries()) {
       await client.query(
-        `INSERT INTO options (question_id, option_text, is_correct, position)
-         VALUES ($1,$2,$3,$4)`,
-        [questionId, option.optionText, option.isCorrect, index + 1]
+        `INSERT INTO options (question_id, option_text, is_correct, position, image_url)
+         VALUES ($1,$2,$3,$4,$5)`,
+        [questionId, option.optionText, option.isCorrect, index + 1, option.imageUrl || null]
       );
     }
 

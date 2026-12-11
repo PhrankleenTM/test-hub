@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Question, TestDetail } from '../../types';
 import { deleteQuestion, moveQuestion } from '../../api/questions.api';
+import { saveToBank } from '../../api/bank.api';
 import { ErrorMessage } from '../ui/ErrorMessage';
 
 type Props = {
@@ -14,11 +15,13 @@ const typeLabels: Record<Question['type'], string> = {
   single_choice: 'Single choice',
   multiple_choice: 'Multiple choice',
   true_false: 'True / False',
+  short_answer: 'Short answer',
   theory: 'Theory',
 };
 
 export function AdminQuestionList({ test, onChanged }: Props) {
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState('');
 
   const canEdit = test.status === 'draft';
@@ -50,6 +53,21 @@ export function AdminQuestionList({ test, onChanged }: Props) {
     }
   }
 
+  async function handleSaveToBank(questionId: string) {
+    setError('');
+    setNotice('');
+    setBusyId(questionId);
+    try {
+      await saveToBank(questionId);
+      setNotice('Copied to the question bank');
+      setTimeout(() => setNotice(''), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save to the bank');
+    } finally {
+      setBusyId('');
+    }
+  }
+
   return (
     <section>
       <div className="flex items-center justify-between">
@@ -65,6 +83,7 @@ export function AdminQuestionList({ test, onChanged }: Props) {
       </div>
 
       {error && <div className="mt-3"><ErrorMessage message={error} /></div>}
+      {notice && <p className="mt-3 text-sm text-green-700">{notice}</p>}
 
       {test.questions.length === 0 ? (
         <p className="mt-4 text-slate-500">No questions yet. Add your first question.</p>
@@ -84,7 +103,7 @@ export function AdminQuestionList({ test, onChanged }: Props) {
                   <p className="mt-1 line-clamp-2 text-slate-800">{question.questionText}</p>
                 </div>
 
-                <div className="flex shrink-0 gap-2 text-sm">
+                <div className="flex shrink-0 flex-wrap gap-2 text-sm">
                   <button
                     className="rounded border border-slate-300 px-2 py-1 disabled:opacity-40"
                     disabled={!canEdit || index === 0 || busyId === question.id}
@@ -98,6 +117,13 @@ export function AdminQuestionList({ test, onChanged }: Props) {
                     onClick={() => handleMove(question.id, 'down')}
                   >
                     Down
+                  </button>
+                  <button
+                    className="rounded border border-slate-300 px-2 py-1 disabled:opacity-40"
+                    disabled={busyId === question.id}
+                    onClick={() => handleSaveToBank(question.id)}
+                  >
+                    To bank
                   </button>
                   {canEdit && (
                     <>

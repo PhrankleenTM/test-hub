@@ -1,13 +1,13 @@
 // test settings form
 import { useState, type FormEvent } from 'react';
-import type { Test } from '../../types';
+import type { Test, TestDetail } from '../../types';
 import { updateTest } from '../../api/tests.api';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { ErrorMessage } from '../ui/ErrorMessage';
 
 type Props = {
-  test: Test;
+  test: TestDetail;
   onSaved: (test: Test) => void;
 };
 
@@ -30,10 +30,18 @@ export function TestSettingsForm({ test, onSaved }: Props) {
   const [shuffleQuestions, setShuffleQuestions] = useState(test.shuffleQuestions);
   const [shuffleOptions, setShuffleOptions] = useState(test.shuffleOptions);
   const [showResult, setShowResult] = useState(test.showResultImmediately);
+  const [randomCount, setRandomCount] = useState(
+    test.randomQuestionCount === null ? '' : String(test.randomQuestionCount)
+  );
+  const [negativeEnabled, setNegativeEnabled] = useState(test.negativeMarkingEnabled);
+  const [negativeFraction, setNegativeFraction] = useState(String(test.negativeMarkFraction));
+  const [partialCredit, setPartialCredit] = useState(test.partialCreditMultiple);
   const [availableFrom, setAvailableFrom] = useState(toLocalInput(test.availableFrom));
   const [availableUntil, setAvailableUntil] = useState(toLocalInput(test.availableUntil));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const marksVary = new Set(test.questions.map((question) => question.marks)).size > 1;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -51,6 +59,10 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         shuffleQuestions,
         shuffleOptions,
         showResultImmediately: showResult,
+        randomQuestionCount: randomCount === '' ? null : Number(randomCount),
+        negativeMarkingEnabled: negativeEnabled,
+        negativeMarkFraction: Number(negativeFraction),
+        partialCreditMultiple: partialCredit,
         availableFrom: availableFrom ? new Date(availableFrom).toISOString() : null,
         availableUntil: availableUntil ? new Date(availableUntil).toISOString() : null,
       });
@@ -68,7 +80,11 @@ export function TestSettingsForm({ test, onSaved }: Props) {
 
       <Input label="Title" value={title} onChange={setTitle} required />
       <Input label="Description" value={description} onChange={setDescription} />
-      <Input label="Instructions shown before starting" value={instructions} onChange={setInstructions} />
+      <Input
+        label="Instructions shown before starting"
+        value={instructions}
+        onChange={setInstructions}
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Input
@@ -139,9 +155,63 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         </label>
       </div>
 
+      <fieldset className="rounded-xl border border-slate-200 p-4">
+        <legend className="px-1 text-sm font-medium text-slate-700">Question pool and marking</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Random question count (optional)"
+            type="number"
+            value={randomCount}
+            onChange={setRandomCount}
+            disabled={locked}
+            hint="Each taker gets this many random questions"
+          />
+          <div className="flex items-end pb-1">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={partialCredit}
+                disabled={locked}
+                onChange={(event) => setPartialCredit(event.target.checked)}
+              />
+              Partial credit for multiple choice
+            </label>
+          </div>
+        </div>
+
+        {marksVary && randomCount !== '' && (
+          <p className="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-700">
+            Warning: your questions have different marks, so random tests may be worth different
+            totals.
+          </p>
+        )}
+
+        <div className="mt-3 flex flex-wrap items-end gap-4">
+          <label className="flex items-center gap-2 pb-2 text-sm">
+            <input
+              type="checkbox"
+              checked={negativeEnabled}
+              disabled={locked}
+              onChange={(event) => setNegativeEnabled(event.target.checked)}
+            />
+            Negative marking
+          </label>
+          <div className="max-w-[180px]">
+            <Input
+              label="Penalty fraction"
+              type="number"
+              value={negativeFraction}
+              onChange={setNegativeFraction}
+              disabled={locked || !negativeEnabled}
+              hint="0.25 loses a quarter of the marks"
+            />
+          </div>
+        </div>
+      </fieldset>
+
       {locked && (
         <p className="text-sm text-slate-500">
-          Questions and duration are locked because this test is {test.status}.
+          Questions, duration and marking are locked because this test is {test.status}.
         </p>
       )}
 

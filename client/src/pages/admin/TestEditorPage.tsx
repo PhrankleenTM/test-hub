@@ -6,6 +6,7 @@ import type { TestDetail } from '../../types';
 import { AdminHeader } from '../../components/layout/AdminHeader';
 import { TestSettingsForm } from '../../components/admin/TestSettingsForm';
 import { AdminQuestionList } from '../../components/admin/AdminQuestionList';
+import { AddFromBank } from '../../components/admin/AddFromBank';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -109,6 +110,11 @@ export function TestEditorPage() {
             Results
           </Button>
           {test.status === 'draft' && (
+            <Button variant="secondary" onClick={() => navigate(`/admin/tests/${test.id}/import`)}>
+              Import questions
+            </Button>
+          )}
+          {test.status === 'draft' && (
             <Button variant="success" disabled={busy} onClick={() => runAction(() => publishTest(test.id))}>
               Publish test
             </Button>
@@ -132,6 +138,7 @@ export function TestEditorPage() {
 
         <Card className="mt-6">
           <AdminQuestionList test={test} onChanged={loadTest} />
+          {test.status === 'draft' && <AddFromBank testId={test.id} onAdded={loadTest} />}
         </Card>
       </main>
     </div>

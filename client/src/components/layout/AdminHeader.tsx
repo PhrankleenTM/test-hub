@@ -19,6 +19,12 @@ export function AdminHeader() {
           </Link>
           <Link
             className="rounded-lg px-3 py-2 font-medium text-slate-600 hover:bg-slate-100"
+            to="/admin/bank"
+          >
+            Question bank
+          </Link>
+          <Link
+            className="rounded-lg px-3 py-2 font-medium text-slate-600 hover:bg-slate-100"
             to="/admin/takers"
           >
             Test takers

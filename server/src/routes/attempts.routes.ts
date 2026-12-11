@@ -80,8 +80,14 @@ async function finishAttempt(attemptId: string) {
     }
 
     const questionIds = attempt.question_order as string[];
+    const testResult = await client.query(
+      'SELECT negative_marking_enabled, negative_mark_fraction, partial_credit_multiple FROM tests WHERE id = $1',
+      [attempt.test_id]
+    );
+    const settings = testResult.rows[0];
+
     const questionsResult = await client.query(
-      `SELECT q.id, q.type, q.marks,
+      `SELECT q.id, q.type, q.marks, q.accepted_answers,
          (SELECT array_agg(o.id) FROM options o WHERE o.question_id = q.id AND o.is_correct) AS correct_ids
        FROM questions q WHERE q.id = ANY($1::uuid[])`,
       [questionIds]
@@ -106,6 +112,11 @@ async function finishAttempt(attemptId: string) {
         marks: Number(question.marks),
         correctOptionIds: (question.correct_ids as string[] | null) ?? [],
         selectedOptionIds: (answer?.selected_option_ids as string[] | undefined) ?? [],
+        acceptedAnswers: question.accepted_answers ?? [],
+        textAnswer: answer?.text_answer,
+        negativeMarkingEnabled: settings.negative_marking_enabled,
+        negativeMarkFraction: Number(settings.negative_mark_fraction),
+        partialCreditMultiple: settings.partial_credit_multiple,
       });
       objectiveScore += awarded;
 
@@ -120,7 +131,7 @@ async function finishAttempt(attemptId: string) {
     const status = hasTheory ? 'submitted' : 'graded';
     await client.query(
       `UPDATE attempts SET status = $1, submitted_at = now(), objective_score = $2,
-         total_score = $2 + theory_score
+         total_score = GREATEST(0, $2 + theory_score)
        WHERE id = $3`,
       [status, objectiveScore, attemptId]
     );
@@ -131,7 +142,7 @@ async function finishAttempt(attemptId: string) {
       status,
       objectiveScore,
       theoryScore: Number(attempt.theory_score),
-      totalScore: objectiveScore + Number(attempt.theory_score),
+      totalScore: Math.max(0, objectiveScore + Number(attempt.theory_score)),
       totalMarks: Number(attempt.total_marks),
     };
   } catch (error) {
@@ -272,7 +283,20 @@ attemptsRouter.post('/tests/:testId/start', async (req, res) => {
       throw new AppError(400, 'This test has no questions');
     }
 
-    const ordered = test.shuffle_questions ? shuffle(questionsResult.rows) : questionsResult.rows;
+    const orderedBase = test.shuffle_questions
+      ? shuffle(questionsResult.rows)
+      : questionsResult.rows;
+    let ordered = orderedBase;
+
+    // draw a random pool of questions
+    if (test.random_question_count) {
+      const count = Number(test.random_question_count);
+      if (count > orderedBase.length) {
+        throw new AppError(400, 'Not enough questions for the random pool');
+      }
+      ordered = shuffle(orderedBase).slice(0, count);
+    }
+
     const questionOrder = ordered.map((question) => question.id);
     const totalMarks = ordered.reduce((sum, question) => sum + Number(question.marks), 0);
 
@@ -347,11 +371,13 @@ attemptsRouter.get('/attempts/:attemptId', async (req, res) => {
       questionText: question!.question_text,
       marks: Number(question!.marks),
       position: question!.position,
+      imageUrl: question!.image_url,
       options: optionsResult.rows
         .filter((option) => option.question_id === question!.id)
         .map((option) => ({
           id: option.id,
           optionText: option.option_text,
+          imageUrl: option.image_url,
           position: option.position,
         })),
     }));

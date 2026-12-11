@@ -7,6 +7,7 @@ const dateField = z
   .string()
   .refine((value) => !Number.isNaN(Date.parse(value)), 'Enter a valid date');
 const optionalDate = dateField.nullable().optional();
+const imageUrlField = z.string().trim().url('Enter a valid image url').nullable().optional();
 
 export const adminSignupSchema = z.object({
   fullName: z.string().trim().min(2, 'Please enter your full name'),
@@ -43,6 +44,10 @@ export const testCreateSchema = z.object({
   shuffleQuestions: z.boolean().default(false),
   shuffleOptions: z.boolean().default(false),
   showResultImmediately: z.boolean().default(false),
+  randomQuestionCount: z.coerce.number().int().positive().nullable().optional(),
+  negativeMarkingEnabled: z.boolean().default(false),
+  negativeMarkFraction: z.coerce.number().min(0).max(1).default(0),
+  partialCreditMultiple: z.boolean().default(false),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
 });
@@ -57,6 +62,10 @@ export const testUpdateSchema = z.object({
   shuffleQuestions: z.boolean().optional(),
   shuffleOptions: z.boolean().optional(),
   showResultImmediately: z.boolean().optional(),
+  randomQuestionCount: z.coerce.number().int().positive().nullable().optional(),
+  negativeMarkingEnabled: z.boolean().optional(),
+  negativeMarkFraction: z.coerce.number().min(0).max(1).optional(),
+  partialCreditMultiple: z.boolean().optional(),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
 });
@@ -64,15 +73,27 @@ export const testUpdateSchema = z.object({
 export const optionInputSchema = z.object({
   optionText: z.string().trim().min(1, 'Option text is required'),
   isCorrect: z.boolean().default(false),
+  imageUrl: imageUrlField,
 });
 
 export const questionInputSchema = z.object({
-  type: z.enum(['single_choice', 'multiple_choice', 'true_false', 'theory']),
+  type: z.enum(['single_choice', 'multiple_choice', 'true_false', 'short_answer', 'theory']),
   questionText: z.string().trim().min(1, 'Question text is required'),
   marks: z.coerce.number().positive('Marks must be more than 0').default(1),
   modelAnswer: z.string().trim().nullable().optional(),
   explanation: z.string().trim().nullable().optional(),
+  imageUrl: imageUrlField,
+  acceptedAnswers: z.array(z.string().trim().min(1)).default([]),
   options: z.array(optionInputSchema).default([]),
+});
+
+export const bankQuestionSchema = questionInputSchema.extend({
+  subject: z.string().trim().nullable().optional(),
+  tags: z.array(z.string().trim().min(1)).default([]),
+});
+
+export const fromBankSchema = z.object({
+  questionIds: z.array(z.string().uuid()).min(1, 'Choose at least one question'),
 });
 
 export const moveQuestionSchema = z.object({
@@ -117,21 +138,38 @@ export const resetPasswordSchema = z.object({
   password: passwordField,
 });
 
+export const importConfirmSchema = z.object({
+  target: z.enum(['test', 'bank']),
+  testId: z.string().uuid().optional(),
+  rows: z.array(z.record(z.string(), z.unknown())).min(1).max(500),
+});
+
 export const idSchema = z.string().uuid('Invalid id');
 
-// checks objective question rules
-export function checkQuestionOptions(type: string, options: { isCorrect: boolean }[]) {
-  if (type === 'theory') {
+// checks question rules
+export function checkQuestion(input: {
+  type: string;
+  options: { isCorrect: boolean }[];
+  acceptedAnswers: string[];
+}) {
+  if (input.type === 'theory') {
     return;
   }
 
-  if (options.length < 2) {
+  if (input.type === 'short_answer') {
+    if (input.acceptedAnswers.length === 0) {
+      throw new AppError(400, 'Add at least 1 accepted answer');
+    }
+    return;
+  }
+
+  if (input.options.length < 2) {
     throw new AppError(400, 'Add at least 2 options');
   }
 
-  const correctCount = options.filter((option) => option.isCorrect).length;
+  const correctCount = input.options.filter((option) => option.isCorrect).length;
 
-  if (type === 'multiple_choice') {
+  if (input.type === 'multiple_choice') {
     if (correctCount < 1) {
       throw new AppError(400, 'Mark at least 1 correct option');
     }
