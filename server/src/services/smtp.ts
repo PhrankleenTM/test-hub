@@ -48,11 +48,17 @@ function readReply(socket: net.Socket): Promise<Reply> {
 }
 
 // sends one command and checks the reply code
-async function command(socket: net.Socket, line: string, expected: number[]): Promise<Reply> {
+async function command(
+  socket: net.Socket,
+  line: string,
+  expected: number[],
+  label?: string
+): Promise<Reply> {
   socket.write(line + '\r\n');
   const reply = await readReply(socket);
   if (!expected.includes(reply.code)) {
-    throw new Error(`SMTP ${line.split(' ')[0]} failed: ${reply.text}`);
+    // never print auth secrets
+    throw new Error(`SMTP ${label || line.split(' ')[0]} failed: ${reply.text}`);
   }
   return reply;
 }
@@ -76,8 +82,17 @@ type SmtpOptions = {
   html: string;
 };
 
+// splits "Name <email>" into a header and a bare address
+function parseFrom(from: string) {
+  const match = from.match(/<([^>]+)>/);
+  const address = (match ? match[1] : from).trim();
+  const name = match ? from.slice(0, match.index).trim().replace(/^"|"$/g, '') : '';
+  return { header: name ? `"${name}" <${address}>` : address, address };
+}
+
 // sends one html email over smtp
 export async function sendSmtpMail(options: SmtpOptions) {
+  const sender = parseFrom(options.from);
   const secure = options.port === 465;
   let socket: net.Socket = secure
     ? tls.connect({ host: options.host, port: options.port, servername: options.host })
@@ -100,16 +115,16 @@ export async function sendSmtpMail(options: SmtpOptions) {
 
     if (options.user && options.pass) {
       await command(socket, 'AUTH LOGIN', [334]);
-      await command(socket, Buffer.from(options.user).toString('base64'), [334]);
-      await command(socket, Buffer.from(options.pass).toString('base64'), [235]);
+      await command(socket, Buffer.from(options.user).toString('base64'), [334], 'AUTH user');
+      await command(socket, Buffer.from(options.pass).toString('base64'), [235], 'AUTH password');
     }
 
-    await command(socket, `MAIL FROM:<${options.from}>`, [250]);
+    await command(socket, `MAIL FROM:<${sender.address}>`, [250]);
     await command(socket, `RCPT TO:<${options.to}>`, [250, 251]);
     await command(socket, 'DATA', [354]);
 
     const message = [
-      `From: ${options.from}`,
+      `From: ${sender.header}`,
       `To: ${options.to}`,
       `Subject: ${options.subject}`,
       'MIME-Version: 1.0',

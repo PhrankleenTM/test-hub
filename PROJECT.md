@@ -267,13 +267,17 @@ App at http://localhost:5173. Build check: `npm run build`.
 ## 12. Open Questions
 
 1. Product name: keep "TestHub" for now? (PRD says it is a placeholder.)
-2. SMTP host, port, user and password: optional. Without them mail stays in the local dev inbox.
 
 ## 13. Known Issues
 
 - Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 
 ## 14. Change Log
+
+### 2026-12-12 Real mail through Brevo
+- What changed: Configured Brevo SMTP in `server/.env` and verified a real email delivery. Fixed the SMTP client so `MAIL FROM` uses the bare address and failed logins never print the password.
+- Files touched: `server/src/services/smtp.ts`, `PROJECT.md`. Credentials live only in the ignored `server/.env`.
+- Approved by owner: yes
 
 ### 2026-12-12 Cloudinary uploads verified
 - What changed: Tested the signed Cloudinary upload with the owner's credentials. Upload, image URL and cleanup all worked.
