@@ -267,14 +267,18 @@ App at http://localhost:5173. Build check: `npm run build`.
 ## 12. Open Questions
 
 1. Product name: keep "TestHub" for now? (PRD says it is a placeholder.)
-2. Cloudinary credentials are in `server/.env`, but the API key is restricted: Cloudinary rejects uploads with "Request forbidden due to missing permissions (actions=[\"create\"])". The key needs upload permission in the Cloudinary console, or a different key.
-3. SMTP host, port, user and password: optional. Without them mail stays in the local dev inbox.
+2. SMTP host, port, user and password: optional. Without them mail stays in the local dev inbox.
 
 ## 13. Known Issues
 
 - Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 
 ## 14. Change Log
+
+### 2026-12-12 Cloudinary uploads verified
+- What changed: Tested the signed Cloudinary upload with the owner's credentials. Upload, image URL and cleanup all worked.
+- Files touched: none (credentials live only in the ignored `server/.env`), `PROJECT.md` note updated.
+- Approved by owner: yes
 
 ### 2026-12-12 Own mail provider instead of Resend
 - What changed: Removed Resend completely. Added our own mail provider: every email is saved in the `mail_messages` table and readable in a development inbox page, and a small built in SMTP client sends them when SMTP settings exist. Added `/dev/mail` and its API.
