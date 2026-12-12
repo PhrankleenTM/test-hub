@@ -4,20 +4,21 @@
 
 ## 1. Overview
 
-TestHub is a web-based Computer-Based Test (CBT) SaaS. A Test Setter (admin) signs up and gets a private workspace where they build and publish tests (objective and theory questions), and grade results. A Test Taker signs up under one workspace link, takes timed tests, and views results. Each workspace is isolated: one workspace can never see another's data.
+TestHub is a web-based Computer-Based Test (CBT) SaaS. One account can belong to many workspaces, so a person running tests for several institutions logs in once and switches between them. Inside a workspace, a Test Setter (admin) builds and publishes tests (objective and theory questions) and grades results. A Test Taker signs up under one workspace link, takes timed tests, and views results. Each workspace is isolated: one workspace can never see another's data.
 
-Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-CONFIG.md` (working rules).
+Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-CONFIG.md` (working rules). The multi-workspace account model is an owner change made on 2026-12-11 and replaces the PRD rule that a user belongs to exactly one workspace.
 
 ## 2. Current Status
 
 - Stage: Building
 - Last updated: 2026-12-09
-- Last completed step: Phase 7 team, access codes and branding. Admin invitations and acceptance, owner-only team and branding actions, test access codes, workspace branding applied on taker pages.
+- Last completed step: Multi-workspace accounts. One global login, memberships with a role per workspace, account dashboard, workspace switcher, admin sidebar, profile photo, plan summary and activity.
 - Currently working on: nothing, waiting for approval to start Phase 8
 
 ## 3. Next Steps
 
 1. Approve Phase 8: payments (plans, subscriptions, plan limits, paid tests, webhooks, billing and earnings pages).
+2. Add `RESEND_API_KEY` and Cloudinary credentials to `server/.env` for live emails and image uploads.
 
 ## 4. Tech Stack
 
@@ -58,7 +59,7 @@ CBT/
       app.ts            <- Express app, middleware and routes
       index.ts          <- starts the server
       middleware/
-        requireAuth.ts  <- checks the login cookie
+        requireAuth.ts  <- checks the login cookie and current membership role
         requireRole.ts  <- checks admin or test_taker
         errorHandler.ts <- turns errors into JSON
       routes/
@@ -107,13 +108,14 @@ CBT/
       context/
         AuthContext.tsx <- who is logged in
       components/
-        layout/ProtectedRoute.tsx, Logo.tsx, AuthLayout.tsx, AdminHeader.tsx, VerifyBanner.tsx
+        layout/ProtectedRoute.tsx, Logo.tsx, AuthLayout.tsx, AdminLayout.tsx, WorkspaceSwitcher.tsx, VerifyBanner.tsx
         ui/Button.tsx, Input.tsx, ErrorMessage.tsx, Badge.tsx, Card.tsx, Spinner.tsx, EmptyState.tsx, ImageUpload.tsx
         admin/TestSettingsForm.tsx, AdminQuestionList.tsx, QuestionForm.tsx, AddFromBank.tsx
         test/TimerBar.tsx, QuestionNavigator.tsx, OptionList.tsx, QuestionCard.tsx
       hooks/useAutosave.ts, useWorkspaceBranding.ts
-      utils/formatTime.ts, csv.ts, tokens.ts
+      utils/formatTime.ts, csv.ts, tokens.ts, sessionHome.ts
       pages/
+        AccountDashboardPage.tsx
         public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage, AcceptInvitePage
         admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx
         taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx
@@ -132,6 +134,8 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Taker signup under a workspace | Done | `auth.routes.ts`, `TakerSignupPage.tsx` |
 | Workspace public page and lookup | Done | `workspace.routes.ts`, `WorkspaceHomePage.tsx` |
 | Role protected pages | Done | `ProtectedRoute.tsx` |
+| Multi-workspace accounts | Done | `memberships` table, `AuthContext.tsx`, `AccountDashboardPage.tsx` |
+| Workspace switcher and admin sidebar | Done | `WorkspaceSwitcher.tsx`, `AdminLayout.tsx` |
 | Admin dashboard with workspace link | Done | `AdminDashboardPage.tsx` |
 | Test CRUD, publish, close | Done | `server/src/routes/tests.routes.ts`, `client/src/pages/admin/TestEditorPage.tsx` |
 | Question CRUD, reorder, options | Done | `server/src/routes/questions.routes.ts`, `QuestionEditorPage.tsx` |
@@ -149,9 +153,9 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 
 ## 7. Database
 
-The full schema is applied to a new Neon project (`TestHub`, project id `lively-unit-97748094`, database `testhub`, region aws-us-east-2). The SQL lives in `server/sql/schema.sql`.
+The full schema is applied to a new Neon project (`TestHub`, project id `lively-unit-97748094`, database `testhub`, region aws-us-east-2). The SQL lives in `server/sql/schema.sql`. Existing databases also run `server/sql/migration_multi_workspace.sql`, which adds the `memberships` table, merges duplicate emails into one account, and removes the workspace columns from `users`.
 
-Tables: workspaces, users, tests, questions, options, attempts, answers, email_tokens, invitations, plans, subscriptions, payments, bank_questions, bank_options, proctor_events, proctor_snapshots, certificates. The three plans (free, pro, business) are seeded.
+Tables: workspaces, users (global accounts), memberships (account + workspace + role + candidate ID), tests, questions, options, attempts, answers, email_tokens, invitations, plans, subscriptions, payments, bank_questions, bank_options, proctor_events, proctor_snapshots, certificates. The three plans (free, pro, business) are seeded.
 
 ## 8. API / Routes
 
@@ -193,6 +197,11 @@ Tables: workspaces, users, tests, questions, options, attempts, answers, email_t
 | POST | `/api/auth/resend-verification` | Done | Resend, 60 second cooldown |
 | POST | `/api/auth/forgot-password` | Done | Always the same reply |
 | POST | `/api/auth/reset-password` | Done | New password, ends old sessions |
+| POST | `/api/auth/workspace` | Done | Create a workspace for the account |
+| POST | `/api/auth/switch-workspace` | Done | Change the active workspace |
+| GET | `/api/auth/activity` | Done | Recent attempts across workspaces |
+| PUT | `/api/auth/profile` | Done | Update name and profile photo |
+| PUT | `/api/auth/password` | Done | Change password, keeps this session |
 | GET/POST/PUT/DELETE | `/api/admin/bank/questions...` | Done | Question bank with search and filters |
 | POST | `/api/admin/tests/:testId/questions/from-bank` | Done | Copy bank questions into a draft test |
 | POST | `/api/admin/questions/:questionId/save-to-bank` | Done | Copy a question to the bank |
@@ -247,6 +256,7 @@ App at http://localhost:5173. Build check: `npm run build`.
 - 2026-12-09: Tailwind CSS v4 with the Vite plugin, primary colour `#1d4ed8` set in `client/src/index.css`.
 - 2026-12-09: TypeScript `nodenext` module resolution on the server, because TypeScript 7 removed the old `node` resolution.
 - 2026-12-10: The owner asked for a more beautiful, modern and minimalist UI. Added a small design system (logo, auth layout, card, badge, spinner, empty state, button variants) and applied it to the main pages.
+- 2026-12-12: Owner changed the account model. One global account can belong to many workspaces with a different role in each. Login is global with a workspace switcher. Existing data was migrated. Taker signup with an existing email logs the person in and joins the workspace. The account dashboard shows profile, workspaces, plans, activity and password.
 
 ## 12. Open Questions
 
@@ -259,6 +269,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 - Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 
 ## 14. Change Log
+
+### 2026-12-12 Multi-workspace accounts
+- What changed: Replaced one-workspace users with global accounts plus memberships. Added the account dashboard (profile photo, name, workspaces, plans, activity, password), a workspace switcher, an admin sidebar layout, a global login, and server endpoints to create or switch workspaces. Taker signup with an existing email now logs in and joins. Existing accounts and workspaces were migrated.
+- Files touched: `server/sql/migration_multi_workspace.sql`, `server/src/{routes/{auth,team,results,email-auth}.routes.ts, middleware/requireAuth.ts, utils/validators.ts}`, `client/src/{App.tsx, types/index.ts, api/auth.api.ts, context/AuthContext.tsx, components/layout/*, pages/AccountDashboardPage.tsx, pages/public/*, utils/sessionHome.ts}`.
+- Approved by owner: yes
 
 ### 2026-12-11 Phase 7: team, access codes and branding
 - What changed: Added admin invitations with email links, acceptance, revocation and member removal (created data moves to the owner). Added owner-only branding (logo, colour, welcome message, contact email) applied to taker pages. Tests can now require an access code that the server checks before starting.

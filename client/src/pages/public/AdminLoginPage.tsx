@@ -7,6 +7,7 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { login } from '../../api/auth.api';
 import { useAuth } from '../../context/AuthContext';
+import { sessionHome } from '../../utils/sessionHome';
 
 export function AdminLoginPage() {
   const [email, setEmail] = useState('');
@@ -23,8 +24,8 @@ export function AdminLoginPage() {
 
     try {
       const data = await login({ email, password });
-      setSession(data.user, data.workspace);
-      navigate('/admin');
+      setSession(data);
+      navigate(sessionHome(data));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {

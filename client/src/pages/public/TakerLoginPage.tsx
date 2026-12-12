@@ -8,6 +8,7 @@ import { AuthLayout } from '../../components/layout/AuthLayout';
 import { login } from '../../api/auth.api';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspaceBranding } from '../../hooks/useWorkspaceBranding';
+import { sessionHome } from '../../utils/sessionHome';
 
 export function TakerLoginPage() {
   const { slug = '' } = useParams();
@@ -26,8 +27,8 @@ export function TakerLoginPage() {
 
     try {
       const data = await login({ email, password, workspaceSlug: slug });
-      setSession(data.user, data.workspace);
-      navigate('/taker');
+      setSession(data);
+      navigate(sessionHome(data));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {

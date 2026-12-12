@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getQuestion } from '../../api/questions.api';
 import type { Question } from '../../types';
 import { QuestionForm } from '../../components/admin/QuestionForm';
-import { AdminHeader } from '../../components/layout/AdminHeader';
 import { Card } from '../../components/ui/Card';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 
@@ -46,7 +45,6 @@ export function QuestionEditorPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <AdminHeader />
       <main className="mx-auto max-w-2xl px-6 py-8">
         <Link
           className="text-sm text-slate-500 hover:underline"

@@ -1,6 +1,5 @@
 // reusable question bank
 import { useEffect, useMemo, useState } from 'react';
-import { AdminHeader } from '../../components/layout/AdminHeader';
 import { QuestionForm } from '../../components/admin/QuestionForm';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -129,7 +128,6 @@ export function QuestionBankPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <AdminHeader />
 
       <main className="mx-auto max-w-5xl px-6 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -43,7 +43,17 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
         .json({ error: 'Your password changed, please log in again' });
     }
 
-    req.user = { userId: payload.userId, workspaceId: payload.workspaceId, role: payload.role };
+    // the current role always comes from the membership, not the token
+    let role = '';
+    if (payload.workspaceId) {
+      const membership = await query(
+        'SELECT role FROM memberships WHERE user_id = $1 AND workspace_id = $2',
+        [payload.userId, payload.workspaceId]
+      );
+      role = membership.rows[0]?.role ?? '';
+    }
+
+    req.user = { userId: payload.userId, workspaceId: payload.workspaceId, role };
     next();
   } catch {
     res.status(401).json({ error: 'Your session is invalid, please log in again' });

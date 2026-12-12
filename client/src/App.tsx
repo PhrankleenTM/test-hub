@@ -1,6 +1,7 @@
 // all routes
 import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { AdminLayout } from './components/layout/AdminLayout';
 import { LandingPage } from './pages/public/LandingPage';
 import { AdminSignupPage } from './pages/public/AdminSignupPage';
 import { AdminLoginPage } from './pages/public/AdminLoginPage';
@@ -10,6 +11,8 @@ import { TakerLoginPage } from './pages/public/TakerLoginPage';
 import { VerifyEmailPage } from './pages/public/VerifyEmailPage';
 import { ForgotPasswordPage } from './pages/public/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
+import { AcceptInvitePage } from './pages/public/AcceptInvitePage';
+import { AccountDashboardPage } from './pages/AccountDashboardPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { TestEditorPage } from './pages/admin/TestEditorPage';
 import { QuestionEditorPage } from './pages/admin/QuestionEditorPage';
@@ -20,7 +23,6 @@ import { QuestionBankPage } from './pages/admin/QuestionBankPage';
 import { ImportQuestionsPage } from './pages/admin/ImportQuestionsPage';
 import { TeamPage } from './pages/admin/TeamPage';
 import { BrandingPage } from './pages/admin/BrandingPage';
-import { AcceptInvitePage } from './pages/public/AcceptInvitePage';
 import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
 import { TestInstructionsPage } from './pages/taker/TestInstructionsPage';
 import { TakeTestPage } from './pages/taker/TakeTestPage';
@@ -32,6 +34,7 @@ function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/admin/signup" element={<AdminSignupPage />} />
+      <Route path="/login" element={<AdminLoginPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/w/:slug" element={<WorkspaceHomePage />} />
       <Route path="/w/:slug/signup" element={<TakerSignupPage />} />
@@ -41,18 +44,24 @@ function App() {
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route path="/accept-invite/:token" element={<AcceptInvitePage />} />
 
+      <Route element={<ProtectedRoute />}>
+        <Route path="/account" element={<AccountDashboardPage />} />
+      </Route>
+
       <Route element={<ProtectedRoute role="admin" />}>
-        <Route path="/admin" element={<AdminDashboardPage />} />
-        <Route path="/admin/tests/:testId" element={<TestEditorPage />} />
-        <Route path="/admin/tests/:testId/questions/new" element={<QuestionEditorPage />} />
-        <Route path="/admin/questions/:questionId/edit" element={<QuestionEditorPage />} />
-        <Route path="/admin/tests/:testId/results" element={<TestResultsPage />} />
-        <Route path="/admin/attempts/:attemptId" element={<GradeAttemptPage />} />
-        <Route path="/admin/takers" element={<TakersListPage />} />
-        <Route path="/admin/bank" element={<QuestionBankPage />} />
-        <Route path="/admin/tests/:testId/import" element={<ImportQuestionsPage />} />
-        <Route path="/admin/team" element={<TeamPage />} />
-        <Route path="/admin/branding" element={<BrandingPage />} />
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route path="/admin/tests/:testId" element={<TestEditorPage />} />
+          <Route path="/admin/tests/:testId/questions/new" element={<QuestionEditorPage />} />
+          <Route path="/admin/questions/:questionId/edit" element={<QuestionEditorPage />} />
+          <Route path="/admin/tests/:testId/results" element={<TestResultsPage />} />
+          <Route path="/admin/attempts/:attemptId" element={<GradeAttemptPage />} />
+          <Route path="/admin/takers" element={<TakersListPage />} />
+          <Route path="/admin/bank" element={<QuestionBankPage />} />
+          <Route path="/admin/tests/:testId/import" element={<ImportQuestionsPage />} />
+          <Route path="/admin/team" element={<TeamPage />} />
+          <Route path="/admin/branding" element={<BrandingPage />} />
+        </Route>
       </Route>
 
       <Route element={<ProtectedRoute role="test_taker" />}>

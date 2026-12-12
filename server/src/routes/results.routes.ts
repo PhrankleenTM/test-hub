@@ -132,16 +132,17 @@ adminResultsRouter.get('/tests/:testId/attempts', async (req, res) => {
   const result = await query(
     `SELECT a.id, a.status, a.started_at, a.submitted_at, a.objective_score, a.theory_score,
        a.total_score, a.total_marks, a.tab_switch_count,
-       u.full_name, u.email, u.candidate_id,
+       u.full_name, u.email, m.candidate_id,
        (SELECT count(*) FROM answers ans JOIN questions q ON q.id = ans.question_id
          WHERE ans.attempt_id = a.id AND q.type = 'theory') AS theory_count,
        (SELECT count(*) FROM answers ans JOIN questions q ON q.id = ans.question_id
          WHERE ans.attempt_id = a.id AND q.type = 'theory' AND ans.awarded_marks IS NOT NULL) AS theory_graded
      FROM attempts a
      JOIN users u ON u.id = a.user_id
+     LEFT JOIN memberships m ON m.user_id = u.id AND m.workspace_id = $2
      WHERE a.test_id = $1
      ORDER BY a.started_at DESC`,
-    [testId]
+    [testId, req.user!.workspaceId]
   );
 
   res.json({
@@ -195,10 +196,11 @@ adminResultsRouter.post('/tests/:testId/release-results', async (req, res) => {
 adminResultsRouter.get('/attempts/:attemptId', async (req, res) => {
   const attemptId = validate(idSchema, req.params.attemptId);
   const result = await query(
-    `SELECT a.*, u.full_name, u.email, u.candidate_id, t.title, t.pass_mark_percent
+    `SELECT a.*, u.full_name, u.email, m.candidate_id, t.title, t.pass_mark_percent
      FROM attempts a
      JOIN users u ON u.id = a.user_id
      JOIN tests t ON t.id = a.test_id
+     LEFT JOIN memberships m ON m.user_id = u.id AND m.workspace_id = t.workspace_id
      WHERE a.id = $1 AND t.workspace_id = $2`,
     [attemptId, req.user!.workspaceId]
   );
@@ -347,11 +349,12 @@ adminResultsRouter.put('/attempts/:attemptId/grade', async (req, res) => {
 // all takers in the workspace
 adminResultsRouter.get('/takers', async (req, res) => {
   const result = await query(
-    `SELECT u.id, u.full_name, u.email, u.candidate_id, u.created_at,
-       (SELECT count(*) FROM attempts a WHERE a.user_id = u.id) AS attempt_count
-     FROM users u
-     WHERE u.workspace_id = $1 AND u.role = 'test_taker'
-     ORDER BY u.created_at DESC`,
+    `SELECT u.id, u.full_name, u.email, m.candidate_id, m.created_at,
+       (SELECT count(*) FROM attempts a
+         WHERE a.user_id = u.id AND a.test_id IN (SELECT id FROM tests WHERE workspace_id = $1)) AS attempt_count
+     FROM memberships m JOIN users u ON u.id = m.user_id
+     WHERE m.workspace_id = $1 AND m.role = 'test_taker'
+     ORDER BY m.created_at DESC`,
     [req.user!.workspaceId]
   );
 

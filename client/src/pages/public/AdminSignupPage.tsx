@@ -7,6 +7,7 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { signupAdmin } from '../../api/auth.api';
 import { useAuth } from '../../context/AuthContext';
+import { sessionHome } from '../../utils/sessionHome';
 
 export function AdminSignupPage() {
   const [fullName, setFullName] = useState('');
@@ -25,8 +26,8 @@ export function AdminSignupPage() {
 
     try {
       const data = await signupAdmin({ fullName, email, password, workspaceName });
-      setSession(data.user, data.workspace);
-      navigate('/admin');
+      setSession(data);
+      navigate(sessionHome(data));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed');
     } finally {

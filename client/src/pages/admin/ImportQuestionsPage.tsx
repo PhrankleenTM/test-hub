@@ -1,7 +1,6 @@
 // bulk import questions into a test
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AdminHeader } from '../../components/layout/AdminHeader';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
@@ -50,7 +49,6 @@ export function ImportQuestionsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <AdminHeader />
 
       <main className="mx-auto max-w-4xl px-6 py-8">
         <Link className="text-sm text-slate-500 hover:underline" to={`/admin/tests/${testId}`}>

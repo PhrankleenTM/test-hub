@@ -30,7 +30,13 @@ export function AcceptInvitePage() {
     setBusy(true);
     try {
       const data = await acceptInvite({ token, fullName, password });
-      setSession(data.user, data.workspace);
+      setSession({
+        user: data.user,
+        workspace: data.workspace,
+        memberships: [
+          { workspace: data.workspace, role: data.role, candidateId: data.user.candidateId },
+        ],
+      });
       navigate('/admin');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not accept the invitation');

@@ -15,6 +15,7 @@ The product name "TestHub" is a placeholder and lives in the page titles and UI 
 1. Create a project at https://console.neon.tech (or ask your agent to create one).
 2. Copy the connection string from the Neon dashboard.
 3. Open the Neon SQL Editor and run `server/sql/schema.sql` once.
+4. Then run `server/sql/migration_multi_workspace.sql` once (accounts can belong to many workspaces). Skip this only if the database is brand new and you already merged the migration into `schema.sql`.
 
 ## 2. Server setup
 

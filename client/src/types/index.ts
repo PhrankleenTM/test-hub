@@ -5,10 +5,11 @@ export type User = {
   id: string;
   fullName: string;
   email: string;
-  role: UserRole;
-  candidateId: string | null;
-  workspaceId: string;
   emailVerified: boolean;
+  avatarUrl: string | null;
+  role: UserRole | null;
+  workspaceId: string | null;
+  candidateId: string | null;
 };
 
 export type Workspace = {
@@ -19,6 +20,32 @@ export type Workspace = {
   primaryColor?: string | null;
   welcomeMessage?: string | null;
   contactEmail?: string | null;
+  plan?: string | null;
+};
+
+export type Membership = {
+  workspace: Workspace;
+  role: UserRole;
+  candidateId: string | null;
+};
+
+export type AuthSession = {
+  user: User;
+  memberships: Membership[];
+  workspace: Workspace | null;
+};
+
+export type ActivityItem = {
+  attemptId: string;
+  status: string;
+  totalScore: number;
+  totalMarks: number;
+  startedAt: string;
+  submittedAt: string | null;
+  testId: string;
+  testTitle: string;
+  workspaceId: string;
+  workspaceName: string;
 };
 
 export type WorkspaceLookup = {

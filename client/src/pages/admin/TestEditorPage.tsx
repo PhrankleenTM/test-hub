@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { closeTest, deleteTest, getTest, publishTest } from '../../api/tests.api';
 import type { TestDetail } from '../../types';
-import { AdminHeader } from '../../components/layout/AdminHeader';
 import { TestSettingsForm } from '../../components/admin/TestSettingsForm';
 import { AdminQuestionList } from '../../components/admin/AdminQuestionList';
 import { AddFromBank } from '../../components/admin/AddFromBank';
@@ -70,7 +69,6 @@ export function TestEditorPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50">
-        <AdminHeader />
         <Spinner label="Loading test..." />
       </div>
     );
@@ -79,7 +77,6 @@ export function TestEditorPage() {
   if (error || !test) {
     return (
       <div className="min-h-screen bg-slate-50">
-        <AdminHeader />
         <div className="mx-auto max-w-md px-6 py-16 text-center">
           <ErrorMessage message={error || 'Test not found'} />
           <Link className="mt-6 inline-block text-primary" to="/admin">
@@ -92,7 +89,6 @@ export function TestEditorPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <AdminHeader />
 
       <main className="mx-auto max-w-5xl px-6 py-8">
         <Link className="text-sm text-slate-500 hover:underline" to="/admin">

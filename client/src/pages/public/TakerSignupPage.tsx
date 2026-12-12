@@ -8,6 +8,7 @@ import { AuthLayout } from '../../components/layout/AuthLayout';
 import { signupTaker } from '../../api/auth.api';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspaceBranding } from '../../hooks/useWorkspaceBranding';
+import { sessionHome } from '../../utils/sessionHome';
 
 export function TakerSignupPage() {
   const { slug = '' } = useParams();
@@ -34,8 +35,8 @@ export function TakerSignupPage() {
         password,
         candidateId: candidateId || undefined,
       });
-      setSession(data.user, data.workspace);
-      navigate('/taker');
+      setSession(data);
+      navigate(sessionHome(data));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed');
     } finally {

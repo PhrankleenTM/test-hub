@@ -1,6 +1,5 @@
 // team members and invitations
 import { useEffect, useState, type FormEvent } from 'react';
-import { AdminHeader } from '../../components/layout/AdminHeader';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -83,7 +82,6 @@ export function TeamPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <AdminHeader />
 
       <main className="mx-auto max-w-4xl px-6 py-8">
         <h1 className="text-2xl font-semibold tracking-tight">Team</h1>

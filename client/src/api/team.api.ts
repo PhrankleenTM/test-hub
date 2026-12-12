@@ -1,6 +1,6 @@
 // team and invitation api calls
 import { api } from './client';
-import type { Invitation, TeamResponse, User, Workspace } from '../types';
+import type { Invitation, TeamResponse, User, UserRole, Workspace } from '../types';
 
 export function getTeam() {
   return api<TeamResponse>('/admin/team');
@@ -22,7 +22,7 @@ export function removeMember(userId: string) {
 }
 
 export function acceptInvite(input: { token: string; fullName: string; password: string }) {
-  return api<{ user: User; workspace: Workspace }>('/auth/accept-invite', {
+  return api<{ user: User; workspace: Workspace; role: UserRole }>('/auth/accept-invite', {
     method: 'POST',
     body: JSON.stringify(input),
   });

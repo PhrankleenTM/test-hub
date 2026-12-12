@@ -171,6 +171,24 @@ export const brandingSchema = z.object({
   contactEmail: z.string().trim().email('Enter a valid email').nullable().optional(),
 });
 
+export const createWorkspaceSchema = z.object({
+  name: z.string().trim().min(2, 'Workspace name is required'),
+});
+
+export const switchWorkspaceSchema = z.object({
+  workspaceId: z.string().uuid('Invalid workspace'),
+});
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2, 'Please enter your full name').optional(),
+  avatarUrl: z.string().trim().url('Enter a valid image url').nullable().optional(),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password'),
+  newPassword: passwordField,
+});
+
 export const idSchema = z.string().uuid('Invalid id');
 
 // checks question rules

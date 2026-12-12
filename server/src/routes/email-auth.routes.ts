@@ -106,7 +106,8 @@ emailAuthRouter.post('/forgot-password', async (req, res) => {
   const result = body.workspaceSlug
     ? await query(
         `SELECT u.id, u.full_name, u.email FROM users u
-         JOIN workspaces w ON w.id = u.workspace_id
+         JOIN memberships m ON m.user_id = u.id
+         JOIN workspaces w ON w.id = m.workspace_id
          WHERE u.email = $1 AND w.slug = $2 LIMIT 1`,
         [body.email.toLowerCase(), body.workspaceSlug]
       )

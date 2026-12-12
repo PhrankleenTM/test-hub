@@ -1,6 +1,5 @@
 // workspace look and feel
 import { useState, type FormEvent } from 'react';
-import { AdminHeader } from '../../components/layout/AdminHeader';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
@@ -10,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { updateBranding } from '../../api/auth.api';
 
 export function BrandingPage() {
-  const { user, workspace, setSession } = useAuth();
+  const { workspace, refresh } = useAuth();
   const [logoUrl, setLogoUrl] = useState<string | null>(workspace?.logoUrl ?? null);
   const [primaryColor, setPrimaryColor] = useState(workspace?.primaryColor ?? '#1d4ed8');
   const [welcomeMessage, setWelcomeMessage] = useState(workspace?.welcomeMessage ?? '');
@@ -32,9 +31,7 @@ export function BrandingPage() {
         welcomeMessage: welcomeMessage || null,
         contactEmail: contactEmail || null,
       });
-      if (user && workspace) {
-        setSession(user, { ...workspace, ...updated });
-      }
+      await refresh();
       document.documentElement.style.setProperty(
         '--color-primary',
         updated.primaryColor ?? primaryColor
@@ -49,7 +46,6 @@ export function BrandingPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <AdminHeader />
 
       <main className="mx-auto max-w-4xl px-6 py-8">
         <h1 className="text-2xl font-semibold tracking-tight">Branding</h1>

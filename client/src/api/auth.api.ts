@@ -1,11 +1,12 @@
 // auth api calls
 import { api } from './client';
-import type { User, Workspace, WorkspaceLookup } from '../types';
-
-type AuthResponse = {
-  user: User;
-  workspace: Workspace;
-};
+import type {
+  ActivityItem,
+  AuthSession,
+  User,
+  Workspace,
+  WorkspaceLookup,
+} from '../types';
 
 export function signupAdmin(input: {
   fullName: string;
@@ -13,7 +14,7 @@ export function signupAdmin(input: {
   password: string;
   workspaceName: string;
 }) {
-  return api<AuthResponse>('/auth/admin/signup', {
+  return api<AuthSession>('/auth/admin/signup', {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -26,14 +27,14 @@ export function signupTaker(input: {
   password: string;
   candidateId?: string;
 }) {
-  return api<AuthResponse>('/auth/taker/signup', {
+  return api<AuthSession>('/auth/taker/signup', {
     method: 'POST',
     body: JSON.stringify(input),
   });
 }
 
 export function login(input: { email: string; password: string; workspaceSlug?: string }) {
-  return api<AuthResponse>('/auth/login', {
+  return api<AuthSession>('/auth/login', {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -44,7 +45,7 @@ export function logout() {
 }
 
 export function getMe() {
-  return api<AuthResponse>('/auth/me');
+  return api<AuthSession>('/auth/me');
 }
 
 export function getWorkspace(slug: string) {
@@ -83,6 +84,38 @@ export function updateBranding(input: {
   contactEmail?: string | null;
 }) {
   return api<WorkspaceLookup>('/admin/workspace/branding', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export function switchWorkspace(workspaceId: string) {
+  return api<{ workspace: Workspace; role: string }>('/auth/switch-workspace', {
+    method: 'POST',
+    body: JSON.stringify({ workspaceId }),
+  });
+}
+
+export function createWorkspace(name: string) {
+  return api<AuthSession>('/auth/workspace', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function getActivity() {
+  return api<ActivityItem[]>('/auth/activity');
+}
+
+export function updateProfile(input: { fullName?: string; avatarUrl?: string | null }) {
+  return api<User>('/auth/profile', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export function changePassword(input: { currentPassword: string; newPassword: string }) {
+  return api<{ changed: boolean }>('/auth/password', {
     method: 'PUT',
     body: JSON.stringify(input),
   });
