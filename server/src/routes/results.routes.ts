@@ -131,7 +131,8 @@ adminResultsRouter.get('/tests/:testId/attempts', async (req, res) => {
 
   const result = await query(
     `SELECT a.id, a.status, a.started_at, a.submitted_at, a.objective_score, a.theory_score,
-       a.total_score, a.total_marks, a.tab_switch_count,
+       a.total_score, a.total_marks, a.tab_switch_count, a.proctor_status, a.violation_count,
+       a.auto_submitted,
        u.full_name, u.email, m.candidate_id,
        (SELECT count(*) FROM answers ans JOIN questions q ON q.id = ans.question_id
          WHERE ans.attempt_id = a.id AND q.type = 'theory') AS theory_count,
@@ -170,6 +171,9 @@ adminResultsRouter.get('/tests/:testId/attempts', async (req, res) => {
         percentage,
         passed: percentage >= test.pass_mark_percent,
         tabSwitchCount: row.tab_switch_count,
+        proctorStatus: row.proctor_status,
+        violationCount: row.violation_count,
+        autoSubmitted: row.auto_submitted,
         startedAt: row.started_at,
         submittedAt: row.submitted_at,
         theoryCount: Number(row.theory_count),

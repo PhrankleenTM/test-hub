@@ -16,6 +16,7 @@ export const config = {
   paystackSecretKey: process.env.PAYSTACK_SECRET_KEY || '',
   paystackPublicKey: process.env.PAYSTACK_PUBLIC_KEY || '',
   platformCommissionPercent: Number(process.env.PLATFORM_COMMISSION_PERCENT) || 5,
+  snapshotRetentionDays: Number(process.env.SNAPSHOT_RETENTION_DAYS) || 90,
   cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || '',
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || '',

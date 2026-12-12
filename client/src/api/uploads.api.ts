@@ -6,10 +6,14 @@ export type UploadSignature = {
   apiKey: string;
   timestamp: number;
   folder: string;
+  type: string;
   signature: string;
   uploadUrl: string;
 };
 
-export function getUploadSignature() {
-  return api<UploadSignature>('/uploads/sign', { method: 'POST' });
+export function getUploadSignature(purpose: 'media' | 'snapshot' = 'media') {
+  return api<UploadSignature>('/uploads/sign', {
+    method: 'POST',
+    body: JSON.stringify({ purpose }),
+  });
 }

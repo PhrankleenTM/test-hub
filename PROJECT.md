@@ -12,13 +12,13 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-12
-- Last completed step: Phase 8 payments. Plans and subscriptions, plan limit checks, Paystack checkout and webhook handling, paid tests with purchase entitlement, payout account setup, billing and earnings pages.
-- Currently working on: nothing, waiting for approval to start Phase 9
+- Last completed step: Phase 9 proctoring. Basic and full proctoring, violation counting with auto-submit, camera face monitoring, authenticated snapshots, admin review and decisions, snapshot retention.
+- Currently working on: nothing, waiting for approval to start Phase 10
 
 ## 3. Next Steps
 
-1. Approve Phase 9: proctoring (basic then full, snapshots, review page, auto-submit on violations).
-2. Add live Paystack keys to `server/.env` to test real checkout.
+1. Approve Phase 10: analytics, certificates and AI marking.
+2. Test the camera and face detection in a real browser with a webcam (cannot be tested here).
 
 ## 4. Tech Stack
 
@@ -79,6 +79,7 @@ CBT/
         billing.routes.ts <- plans, checkout, payouts, earnings, refunds
         payments.routes.ts <- taker payment for a paid test
         webhooks.routes.ts <- signed Paystack webhook
+        proctoring.routes.ts <- taker events, snapshots, baseline, admin review
       services/
         grading.ts      <- pure marking function
         attemptTimer.ts <- seconds left and expiry helpers
@@ -87,13 +88,16 @@ CBT/
         paystack.ts     <- Paystack api calls
         subscriptions.ts <- activates plans from successful payments
         planLimits.ts   <- plan limits and monthly usage
+        attemptService.ts <- shared submit and marking
+        proctoring.ts   <- violation counts and auto-submit
+        cloudinary.ts   <- upload signing, signed views, deletion
         importParser.ts <- spreadsheet row parsing and validation
       emails/
         verifyEmail.ts  <- verification email html
         resetPassword.ts <- reset email html
         invitation.ts   <- team invite email html
       jobs/
-        scheduler.ts    <- daily plan expiry and reminders
+        scheduler.ts    <- daily plan expiry, reminders and snapshot cleanup
       utils/
         slug.ts         <- makes workspace slugs
         validators.ts   <- Zod schemas
@@ -118,6 +122,7 @@ CBT/
         team.api.ts     <- team and invite calls
         billing.api.ts  <- billing, banks, payout and earnings calls
         payments.api.ts <- taker payment calls
+        proctoring.api.ts <- events, snapshots and review calls
       context/
         AuthContext.tsx <- who is logged in
       components/
@@ -125,13 +130,14 @@ CBT/
         ui/Button.tsx, Input.tsx, ErrorMessage.tsx, Badge.tsx, Card.tsx, Spinner.tsx, EmptyState.tsx, ImageUpload.tsx
         admin/TestSettingsForm.tsx, AdminQuestionList.tsx, QuestionForm.tsx, AddFromBank.tsx
         test/TimerBar.tsx, QuestionNavigator.tsx, OptionList.tsx, QuestionCard.tsx
-      hooks/useAutosave.ts, useWorkspaceBranding.ts
+        proctor/FullscreenGuard.tsx, ViolationBanner.tsx, CameraPreview.tsx, FaceMonitor.tsx
+      hooks/useAutosave.ts, useWorkspaceBranding.ts, useCamera.ts, useFullscreen.ts
       utils/formatTime.ts, csv.ts, tokens.ts, sessionHome.ts, money.ts
       pages/
         AccountDashboardPage.tsx
         public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage, AcceptInvitePage, DevMailPage
-        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx, BillingPage.tsx, BillingCallbackPage.tsx, EarningsPage.tsx
-        taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx, PayForTestPage.tsx, PaymentCallbackPage.tsx
+        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx, BillingPage.tsx, BillingCallbackPage.tsx, EarningsPage.tsx, ProctoringReviewPage.tsx
+        taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx, PayForTestPage.tsx, PaymentCallbackPage.tsx, CameraCheckPage.tsx
         NotFoundPage.tsx
       types/index.ts    <- shared types
 ```
@@ -164,6 +170,8 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Team, access codes, branding | Done | `server/src/routes/team.routes.ts`, `client/src/pages/admin/TeamPage.tsx`, `BrandingPage.tsx` |
 | Plans, subscriptions and limits | Done | `server/src/services/{planLimits,subscriptions,paystack}.ts`, `client/src/pages/admin/BillingPage.tsx` |
 | Paid tests and earnings | Done | `payments.routes.ts`, `EarningsPage.tsx`, `PayForTestPage.tsx` |
+| Proctoring (basic and full) | Done | `server/src/routes/proctoring.routes.ts`, `client/src/components/proctor/*` |
+| Proctoring review | Done | `ProctoringReviewPage.tsx` |
 | Payments and plans | Not started | Phase 8 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
@@ -243,6 +251,11 @@ Tables: workspaces, users (global accounts), memberships (account + workspace + 
 | POST | `/api/taker/tests/:testId/pay` | Done | Start checkout for a paid test |
 | GET | `/api/taker/payments/verify` | Done | Verify a test payment |
 | POST | `/api/webhooks/paystack` | Done | Signed Paystack webhook with the raw body |
+| POST | `/api/taker/attempts/:attemptId/proctor-event` | Done | Record a violation, may auto-submit |
+| POST | `/api/taker/attempts/:attemptId/snapshot` | Done | Save a snapshot reference |
+| POST | `/api/taker/attempts/:attemptId/baseline` | Done | Save the baseline photo |
+| GET | `/api/admin/attempts/:attemptId/proctoring` | Done | Events, counts and signed snapshot views |
+| PUT | `/api/admin/attempts/:attemptId/proctor-status` | Done | Mark cleared or flagged with a note |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -294,8 +307,14 @@ App at http://localhost:5173. Build check: `npm run build`.
 ## 13. Known Issues
 
 - Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
+- Camera and face detection in the browser still need a real webcam test by the owner. The server side, snapshot upload and signed review were tested.
 
 ## 14. Change Log
+
+### 2026-12-12 Phase 9: proctoring
+- What changed: Added basic proctoring (fullscreen, blocked actions, violation counts, auto-submit at the limit) and full proctoring (camera check, baseline photo, MediaPipe face checks, authenticated snapshots). Added the admin review page with decisions, a proctoring column in results, and snapshot retention. The shared submit logic moved to a service.
+- Files touched: `server/src/{app.ts, config.ts, routes/{attempts,proctoring,uploads}.routes.ts, services/{attemptService,proctoring,cloudinary}.ts, jobs/scheduler.ts, utils/validators.ts}`, `client/src/{App.tsx, types/index.ts, api/{attempts,proctoring,uploads}.api.ts, hooks/{useCamera,useFullscreen}.ts, components/proctor/*, pages/{taker,admin}/*, public/models/*, public/mediapipe-wasm/*}`.
+- Approved by owner: yes
 
 ### 2026-12-12 Phase 8: payments and plans
 - What changed: Added workspace plans and subscriptions, plan limit checks (published tests, monthly attempts, admins, paid tests), Paystack checkout and a signed idempotent webhook, paid tests with purchase entitlement and refunds, payout account setup, and the billing and earnings pages.

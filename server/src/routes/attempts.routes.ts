@@ -5,7 +5,9 @@ import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
 import { markQuestion } from '../services/grading';
+import { finishAttempt } from '../services/attemptService';
 import { getWorkspacePlan } from '../services/planLimits';
+import { addViolation } from '../services/proctoring';
 import { isExpired, secondsLeft } from '../services/attemptTimer';
 import {
   answerInputSchema,
@@ -45,7 +47,8 @@ function checkAvailability(test: Row) {
 // finds one attempt that belongs to the user
 async function findAttempt(attemptId: string, userId: string) {
   const result = await query(
-    `SELECT a.*, t.title, t.shuffle_options, t.duration_minutes
+    `SELECT a.*, t.title, t.shuffle_options, t.duration_minutes,
+       t.proctoring_level, t.max_violations, t.snapshot_interval_seconds, t.block_paste
      FROM attempts a JOIN tests t ON t.id = a.test_id
      WHERE a.id = $1 AND a.user_id = $2`,
     [attemptId, userId]
@@ -54,105 +57,6 @@ async function findAttempt(attemptId: string, userId: string) {
     throw new AppError(404, 'Attempt not found');
   }
   return result.rows[0];
-}
-
-// marks objective answers and closes the attempt
-async function finishAttempt(attemptId: string) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
-    const attemptResult = await client.query('SELECT * FROM attempts WHERE id = $1 FOR UPDATE', [
-      attemptId,
-    ]);
-    const attempt = attemptResult.rows[0];
-    if (!attempt) {
-      throw new AppError(404, 'Attempt not found');
-    }
-
-    if (attempt.status !== 'in_progress') {
-      await client.query('COMMIT');
-      return {
-        status: attempt.status,
-        objectiveScore: Number(attempt.objective_score),
-        theoryScore: Number(attempt.theory_score),
-        totalScore: Number(attempt.total_score),
-        totalMarks: Number(attempt.total_marks),
-      };
-    }
-
-    const questionIds = attempt.question_order as string[];
-    const testResult = await client.query(
-      'SELECT negative_marking_enabled, negative_mark_fraction, partial_credit_multiple FROM tests WHERE id = $1',
-      [attempt.test_id]
-    );
-    const settings = testResult.rows[0];
-
-    const questionsResult = await client.query(
-      `SELECT q.id, q.type, q.marks, q.accepted_answers,
-         (SELECT array_agg(o.id) FROM options o WHERE o.question_id = q.id AND o.is_correct) AS correct_ids
-       FROM questions q WHERE q.id = ANY($1::uuid[])`,
-      [questionIds]
-    );
-    const answersResult = await client.query('SELECT * FROM answers WHERE attempt_id = $1', [
-      attemptId,
-    ]);
-    const answerByQuestion = new Map(answersResult.rows.map((answer) => [answer.question_id, answer]));
-
-    let objectiveScore = 0;
-    let hasTheory = false;
-
-    for (const question of questionsResult.rows) {
-      if (question.type === 'theory') {
-        hasTheory = true;
-        continue;
-      }
-
-      const answer = answerByQuestion.get(question.id);
-      const awarded = markQuestion({
-        type: question.type,
-        marks: Number(question.marks),
-        correctOptionIds: (question.correct_ids as string[] | null) ?? [],
-        selectedOptionIds: (answer?.selected_option_ids as string[] | undefined) ?? [],
-        acceptedAnswers: question.accepted_answers ?? [],
-        textAnswer: answer?.text_answer,
-        negativeMarkingEnabled: settings.negative_marking_enabled,
-        negativeMarkFraction: Number(settings.negative_mark_fraction),
-        partialCreditMultiple: settings.partial_credit_multiple,
-      });
-      objectiveScore += awarded;
-
-      if (answer) {
-        await client.query('UPDATE answers SET awarded_marks = $1 WHERE id = $2', [
-          awarded,
-          answer.id,
-        ]);
-      }
-    }
-
-    const status = hasTheory ? 'submitted' : 'graded';
-    await client.query(
-      `UPDATE attempts SET status = $1, submitted_at = now(), objective_score = $2,
-         total_score = GREATEST(0, $2 + theory_score)
-       WHERE id = $3`,
-      [status, objectiveScore, attemptId]
-    );
-
-    await client.query('COMMIT');
-
-    return {
-      status,
-      objectiveScore,
-      theoryScore: Number(attempt.theory_score),
-      totalScore: Math.max(0, objectiveScore + Number(attempt.theory_score)),
-      totalMarks: Number(attempt.total_marks),
-    };
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 
 // my tests in my workspace
@@ -235,6 +139,7 @@ attemptsRouter.get('/tests/:testId', async (req, res) => {
     hasAccessCode: Boolean(test.access_code),
     priceKobo: Number(test.price_kobo),
     hasPaidAttempt: Number(test.paid_attempts) > 0,
+    proctoringLevel: test.proctoring_level,
   });
 });
 
@@ -447,6 +352,10 @@ attemptsRouter.get('/attempts/:attemptId', async (req, res) => {
       id: attempt.test_id,
       title: attempt.title,
       durationMinutes: attempt.duration_minutes,
+      proctoringLevel: attempt.proctoring_level,
+      maxViolations: attempt.max_violations,
+      snapshotIntervalSeconds: attempt.snapshot_interval_seconds,
+      blockPaste: attempt.block_paste,
     },
     questions,
     answers,
@@ -526,6 +435,12 @@ attemptsRouter.post('/attempts/:attemptId/event', async (req, res) => {
      WHERE id = $1 RETURNING tab_switch_count`,
     [attemptId]
   );
+  const violation = await addViolation(attemptId, 'tab_switch');
 
-  res.json({ tabSwitchCount: result.rows[0].tab_switch_count });
+  res.json({
+    tabSwitchCount: result.rows[0].tab_switch_count,
+    violationCount: violation?.violationCount ?? 0,
+    autoSubmitted: violation?.autoSubmitted ?? false,
+  });
 });
+

@@ -33,6 +33,8 @@ import { TakeTestPage } from './pages/taker/TakeTestPage';
 import { ResultPage } from './pages/taker/ResultPage';
 import { PayForTestPage } from './pages/taker/PayForTestPage';
 import { PaymentCallbackPage } from './pages/taker/PaymentCallbackPage';
+import { CameraCheckPage } from './pages/taker/CameraCheckPage';
+import { ProctoringReviewPage } from './pages/admin/ProctoringReviewPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 function App() {
@@ -71,6 +73,7 @@ function App() {
           <Route path="/admin/billing" element={<BillingPage />} />
           <Route path="/admin/billing/callback" element={<BillingCallbackPage />} />
           <Route path="/admin/earnings" element={<EarningsPage />} />
+          <Route path="/admin/attempts/:attemptId/proctoring" element={<ProctoringReviewPage />} />
         </Route>
       </Route>
 
@@ -80,6 +83,7 @@ function App() {
         <Route path="/taker/attempts/:attemptId" element={<TakeTestPage />} />
         <Route path="/taker/attempts/:attemptId/result" element={<ResultPage />} />
         <Route path="/taker/tests/:testId/pay" element={<PayForTestPage />} />
+        <Route path="/taker/tests/:testId/camera-check" element={<CameraCheckPage />} />
         <Route path="/taker/payments/callback" element={<PaymentCallbackPage />} />
       </Route>
 

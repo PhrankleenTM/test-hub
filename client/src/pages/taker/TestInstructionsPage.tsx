@@ -24,6 +24,11 @@ export function TestInstructionsPage() {
   }, [testId]);
 
   async function handleStart() {
+    if (test?.proctoringLevel === 'full') {
+      navigate(`/taker/tests/${testId}/camera-check`, { state: { accessCode } });
+      return;
+    }
+
     setError('');
     setStarting(true);
     try {

@@ -1,10 +1,10 @@
 // signed cloudinary uploads
 import { Router } from 'express';
-import crypto from 'node:crypto';
 import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
 import { config } from '../config';
+import { signParams } from '../services/cloudinary';
 
 export const uploadsRouter = Router();
 
@@ -16,19 +16,26 @@ uploadsRouter.post('/sign', (req, res) => {
     throw new AppError(400, 'Image uploads are not configured');
   }
 
+  const purpose = req.body?.purpose === 'snapshot' ? 'snapshot' : 'media';
   const timestamp = Math.round(Date.now() / 1000);
-  const folder = `testhub/workspace-${req.user!.workspaceId}`;
-  const signature = crypto
-    .createHash('sha1')
-    .update(`folder=${folder}&timestamp=${timestamp}${config.cloudinaryApiSecret}`)
-    .digest('hex');
+  const folder =
+    purpose === 'snapshot'
+      ? `testhub/workspace-${req.user!.workspaceId}/proctoring`
+      : `testhub/workspace-${req.user!.workspaceId}`;
+
+  const params: Record<string, string | number> = { folder, timestamp };
+  // proctoring photos are authenticated, so they need a signed url to view
+  if (purpose === 'snapshot') {
+    params.type = 'authenticated';
+  }
 
   res.json({
     cloudName: config.cloudinaryCloudName,
     apiKey: config.cloudinaryApiKey,
     timestamp,
     folder,
-    signature,
+    type: purpose === 'snapshot' ? 'authenticated' : 'upload',
+    signature: signParams(params),
     uploadUrl: `https://api.cloudinary.com/v1_1/${config.cloudinaryCloudName}/image/upload`,
   });
 });

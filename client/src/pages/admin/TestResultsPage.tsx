@@ -211,6 +211,7 @@ export function TestResultsPage() {
                   <th className="px-5 py-3">Result</th>
                   <th className="px-5 py-3">Submitted</th>
                   <th className="px-5 py-3">Tabs</th>
+                  <th className="px-5 py-3">Proctoring</th>
                   <th className="px-5 py-3" />
                 </tr>
               </thead>
@@ -253,6 +254,33 @@ export function TestResultsPage() {
                       {attempt.submittedAt ? new Date(attempt.submittedAt).toLocaleString() : '-'}
                     </td>
                     <td className="px-5 py-3">{attempt.tabSwitchCount}</td>
+                    <td className="px-5 py-3">
+                      {attempt.status === 'in_progress' ? (
+                        <span className="text-slate-400">-</span>
+                      ) : (
+                        <div className="flex flex-col items-start gap-1">
+                          <Badge
+                            tone={
+                              attempt.proctorStatus === 'flagged'
+                                ? 'red'
+                                : attempt.proctorStatus === 'cleared' || attempt.proctorStatus === 'clean'
+                                  ? 'green'
+                                  : attempt.proctorStatus === 'warnings'
+                                    ? 'orange'
+                                    : 'slate'
+                            }
+                          >
+                            {attempt.proctorStatus}
+                          </Badge>
+                          <Link
+                            className="text-xs text-primary hover:underline"
+                            to={`/admin/attempts/${attempt.id}/proctoring`}
+                          >
+                            Review ({attempt.violationCount})
+                          </Link>
+                        </div>
+                      )}
+                    </td>
                     <td className="px-5 py-3 text-right">
                       {attempt.status !== 'in_progress' && (
                         <Link

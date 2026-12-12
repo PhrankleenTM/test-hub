@@ -2,6 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getAttempt, recordEvent, saveAnswer, submitAttempt } from '../../api/attempts.api';
+import { recordProctorEvent, type ProctorEventType } from '../../api/proctoring.api';
+import { useCamera } from '../../hooks/useCamera';
+import { FullscreenGuard } from '../../components/proctor/FullscreenGuard';
+import { ViolationBanner } from '../../components/proctor/ViolationBanner';
+import { FaceMonitor } from '../../components/proctor/FaceMonitor';
 import type { AttemptData, SavedAnswer } from '../../types';
 import { useAutosave } from '../../hooks/useAutosave';
 import { TimerBar } from '../../components/test/TimerBar';
@@ -25,9 +30,11 @@ export function TakeTestPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tabWarning, setTabWarning] = useState(0);
+  const [violationCount, setViolationCount] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submittedRef = useRef(false);
+  const { stream } = useCamera(attempt?.test.proctoringLevel === 'full');
 
   // load the attempt and its saved answers
   useEffect(() => {
@@ -48,6 +55,20 @@ export function TakeTestPage() {
     setSyncKey((value) => value + 1);
   });
 
+  // records one proctor violation
+  async function recordViolation(type: ProctorEventType) {
+    try {
+      const result = await recordProctorEvent(attemptId, type);
+      setViolationCount(result.violationCount);
+      if (result.autoSubmitted && !submittedRef.current) {
+        submittedRef.current = true;
+        navigate(`/taker/attempts/${attemptId}/result`);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   // record tab or window switches
   useEffect(() => {
     if (!attempt) return;
@@ -58,7 +79,14 @@ export function TakeTestPage() {
       if (now - last < 2000) return;
       last = now;
       recordEvent(attemptId)
-        .then((data) => setTabWarning(data.tabSwitchCount))
+        .then((data) => {
+          setTabWarning(data.tabSwitchCount);
+          setViolationCount(data.violationCount);
+          if (data.autoSubmitted && !submittedRef.current) {
+            submittedRef.current = true;
+            navigate(`/taker/attempts/${attemptId}/result`);
+          }
+        })
         .catch(() => {});
     }
     function onVisibility() {
@@ -71,7 +99,45 @@ export function TakeTestPage() {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', record);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, attemptId]);
+
+  // block cheating actions while proctored
+  useEffect(() => {
+    if (!attempt || attempt.test.proctoringLevel === 'off') return;
+
+    function block(event: Event) {
+      event.preventDefault();
+    }
+    function onCopyPaste(event: Event) {
+      event.preventDefault();
+      recordViolation('copy_paste');
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && (key === 'p' || key === 's')) {
+        event.preventDefault();
+        recordViolation('copy_paste');
+      }
+    }
+
+    document.addEventListener('contextmenu', block);
+    document.addEventListener('copy', onCopyPaste);
+    document.addEventListener('cut', onCopyPaste);
+    document.addEventListener('keydown', onKeyDown);
+    if (attempt.test.blockPaste) {
+      document.addEventListener('paste', onCopyPaste);
+    }
+
+    return () => {
+      document.removeEventListener('contextmenu', block);
+      document.removeEventListener('copy', onCopyPaste);
+      document.removeEventListener('cut', onCopyPaste);
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('paste', onCopyPaste);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   async function handleSubmit() {
     if (submittedRef.current) return;
@@ -120,6 +186,11 @@ export function TakeTestPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <FullscreenGuard
+        active={attempt.test.proctoringLevel !== 'off'}
+        onExit={() => recordViolation('fullscreen_exit')}
+      />
+
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white px-4 py-3">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
@@ -151,8 +222,10 @@ export function TakeTestPage() {
             Leaving the test page is recorded. Warnings: {tabWarning}
           </p>
         )}
+        <div className="mx-auto max-w-5xl">
+          <ViolationBanner count={violationCount} max={attempt.test.maxViolations} />
+        </div>
       </header>
-
       <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 lg:grid-cols-[1fr_260px]">
         <section className="rounded-xl border border-slate-200 bg-white p-6">
           <QuestionCard
@@ -226,6 +299,18 @@ export function TakeTestPage() {
             flaggedIds={flagged}
             onJump={setCurrentIndex}
           />
+
+          {attempt.test.proctoringLevel === 'full' && (
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <p className="mb-2 text-sm font-medium text-slate-700">Camera</p>
+              <FaceMonitor
+                stream={stream}
+                attemptId={attemptId}
+                snapshotIntervalSeconds={attempt.test.snapshotIntervalSeconds}
+                onViolation={recordViolation}
+              />
+            </div>
+          )}
         </aside>
       </main>
 

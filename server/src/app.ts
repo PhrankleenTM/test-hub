@@ -18,6 +18,7 @@ import { bankRouter } from './routes/bank.routes';
 import { importRouter } from './routes/import.routes';
 import { uploadsRouter } from './routes/uploads.routes';
 import { devMailRouter } from './routes/dev-mail.routes';
+import { proctoringRouter, adminProctoringRouter } from './routes/proctoring.routes';
 import { billingRouter, adminPaymentsRouter } from './routes/billing.routes';
 import { takerPaymentsRouter } from './routes/payments.routes';
 import { paystackWebhook } from './routes/webhooks.routes';
@@ -56,6 +57,8 @@ app.use('/api/dev/mail', devMailRouter);
 app.use('/api/taker', attemptsRouter);
 app.use('/api/taker', resultsRouter);
 app.use('/api/taker', takerPaymentsRouter);
+app.use('/api/taker', proctoringRouter);
+app.use('/api/admin', adminProctoringRouter);
 app.use('/api/billing', billingRouter);
 app.use('/api/admin', adminPaymentsRouter);
 

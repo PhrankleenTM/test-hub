@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "setup:mediapipe": "node scripts/copy-mediapipe.js"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.7",
     "react": "^19.3.1",

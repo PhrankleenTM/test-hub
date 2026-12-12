@@ -67,6 +67,13 @@ npm run dev
 
 Open http://localhost:5173.
 
+If you cloned the project fresh, copy the MediaPipe files once (the face model is committed, the wasm files are not):
+
+```bash
+cd client
+npm run setup:mediapipe
+```
+
 ## Folder explanation
 
 - `server/` is the Express API. It talks to Neon. The browser never talks to the database directly.

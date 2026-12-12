@@ -50,6 +50,10 @@ export const testCreateSchema = z.object({
   partialCreditMultiple: z.boolean().default(false),
   priceKobo: z.coerce.number().int().min(0, 'Price cannot be negative').default(0),
   accessCode: z.string().trim().max(50).nullable().optional(),
+  proctoringLevel: z.enum(['off', 'basic', 'full']).default('off'),
+  maxViolations: z.coerce.number().int().min(0).default(5),
+  snapshotIntervalSeconds: z.coerce.number().int().min(10).default(30),
+  blockPaste: z.boolean().default(false),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
 });
@@ -70,6 +74,10 @@ export const testUpdateSchema = z.object({
   partialCreditMultiple: z.boolean().optional(),
   priceKobo: z.coerce.number().int().min(0).optional(),
   accessCode: z.string().trim().max(50).nullable().optional(),
+  proctoringLevel: z.enum(['off', 'basic', 'full']).optional(),
+  maxViolations: z.coerce.number().int().min(0).optional(),
+  snapshotIntervalSeconds: z.coerce.number().int().min(10).optional(),
+  blockPaste: z.boolean().optional(),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
 });
@@ -201,6 +209,35 @@ export const payoutAccountSchema = z.object({
   bankName: z.string().trim().min(1, 'Choose a bank'),
   accountNumber: z.string().trim().regex(/^\d{10}$/, 'Enter a 10 digit account number'),
   accountName: z.string().trim().min(2, 'Enter the account name'),
+});
+
+export const proctorEventSchema = z.object({
+  type: z.enum([
+    'tab_switch',
+    'fullscreen_exit',
+    'copy_paste',
+    'no_face',
+    'multiple_faces',
+    'camera_off',
+  ]),
+  details: z.string().trim().max(500).optional(),
+});
+
+export const snapshotSchema = z.object({
+  publicId: z.string().trim().min(1),
+  format: z.string().trim().min(1).max(10),
+  flagged: z.boolean().default(false),
+  reason: z.string().trim().max(200).optional(),
+});
+
+export const baselineSchema = z.object({
+  publicId: z.string().trim().min(1),
+  format: z.string().trim().min(1).max(10),
+});
+
+export const proctorStatusSchema = z.object({
+  status: z.enum(['cleared', 'flagged']),
+  note: z.string().trim().max(1000).optional(),
 });
 
 export const idSchema = z.string().uuid('Invalid id');

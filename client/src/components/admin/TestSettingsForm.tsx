@@ -38,6 +38,10 @@ export function TestSettingsForm({ test, onSaved }: Props) {
   const [partialCredit, setPartialCredit] = useState(test.partialCreditMultiple);
   const [accessCode, setAccessCode] = useState(test.accessCode ?? '');
   const [priceNaira, setPriceNaira] = useState(String(test.priceKobo / 100));
+  const [proctoringLevel, setProctoringLevel] = useState(test.proctoringLevel);
+  const [maxViolations, setMaxViolations] = useState(String(test.maxViolations));
+  const [snapshotInterval, setSnapshotInterval] = useState(String(test.snapshotIntervalSeconds));
+  const [blockPaste, setBlockPaste] = useState(test.blockPaste);
   const [availableFrom, setAvailableFrom] = useState(toLocalInput(test.availableFrom));
   const [availableUntil, setAvailableUntil] = useState(toLocalInput(test.availableUntil));
   const [error, setError] = useState('');
@@ -67,6 +71,10 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         partialCreditMultiple: partialCredit,
         accessCode: accessCode.trim() || null,
         priceKobo: Math.round((Number(priceNaira) || 0) * 100),
+        proctoringLevel,
+        maxViolations: Number(maxViolations),
+        snapshotIntervalSeconds: Number(snapshotInterval),
+        blockPaste,
         availableFrom: availableFrom ? new Date(availableFrom).toISOString() : null,
         availableUntil: availableUntil ? new Date(availableUntil).toISOString() : null,
       });
@@ -227,6 +235,54 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         onChange={setPriceNaira}
         hint="Paid tests need a plan that allows them"
       />
+
+      <fieldset className="rounded-xl border border-slate-200 p-4">
+        <legend className="px-1 text-sm font-medium text-slate-700">Proctoring</legend>
+
+        <label className="block max-w-xs">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">Level</span>
+          <select
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            value={proctoringLevel}
+            disabled={locked}
+            onChange={(event) =>
+              setProctoringLevel(event.target.value as 'off' | 'basic' | 'full')
+            }
+          >
+            <option value="off">Off</option>
+            <option value="basic">Basic (browser checks)</option>
+            <option value="full">Full (camera)</option>
+          </select>
+        </label>
+
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Max violations (0 = never submit)"
+            type="number"
+            value={maxViolations}
+            onChange={setMaxViolations}
+            disabled={locked}
+          />
+          <Input
+            label="Snapshot every (seconds)"
+            type="number"
+            value={snapshotInterval}
+            onChange={setSnapshotInterval}
+            disabled={locked || proctoringLevel !== 'full'}
+          />
+        </div>
+
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={blockPaste}
+            disabled={locked}
+            onChange={(event) => setBlockPaste(event.target.checked)}
+          />
+          Block paste
+        </label>
+        <p className="mt-2 text-xs text-slate-500">Full proctoring needs a plan that allows it.</p>
+      </fieldset>
 
       {locked && (
         <p className="text-sm text-slate-500">

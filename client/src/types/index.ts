@@ -80,6 +80,10 @@ export type Test = {
   partialCreditMultiple: boolean;
   accessCode: string | null;
   priceKobo: number;
+  proctoringLevel: 'off' | 'basic' | 'full';
+  maxViolations: number;
+  snapshotIntervalSeconds: number;
+  blockPaste: boolean;
   questionCount?: number;
   attemptCount?: number;
   createdAt: string;
@@ -152,6 +156,10 @@ export type TestInput = {
   partialCreditMultiple?: boolean;
   priceKobo?: number;
   accessCode?: string | null;
+  proctoringLevel?: 'off' | 'basic' | 'full';
+  maxViolations?: number;
+  snapshotIntervalSeconds?: number;
+  blockPaste?: boolean;
   availableFrom?: string | null;
   availableUntil?: string | null;
 };
@@ -192,6 +200,7 @@ export type TakerTestInfo = {
   hasAccessCode: boolean;
   priceKobo: number;
   hasPaidAttempt: boolean;
+  proctoringLevel: 'off' | 'basic' | 'full';
 };
 
 export type AttemptOption = {
@@ -218,7 +227,15 @@ export type SavedAnswer = {
 
 export type AttemptData = {
   attemptId: string;
-  test: { id: string; title: string; durationMinutes: number };
+  test: {
+    id: string;
+    title: string;
+    durationMinutes: number;
+    proctoringLevel: 'off' | 'basic' | 'full';
+    maxViolations: number;
+    snapshotIntervalSeconds: number;
+    blockPaste: boolean;
+  };
   questions: AttemptQuestion[];
   answers: Record<string, SavedAnswer>;
   secondsLeft: number;
@@ -270,6 +287,9 @@ export type AdminAttemptRow = {
   percentage: number;
   passed: boolean;
   tabSwitchCount: number;
+  proctorStatus: string;
+  violationCount: number;
+  autoSubmitted: boolean;
   startedAt: string;
   submittedAt: string | null;
   theoryCount: number;
@@ -440,4 +460,36 @@ export type EarningsInfo = {
   feesKobo: number;
   netKobo: number;
   payments: EarningPayment[];
+};
+
+export type ProctorEvent = {
+  type: string;
+  details: string | null;
+  createdAt: string;
+};
+
+export type ProctorSnapshot = {
+  id: string;
+  url: string | null;
+  flagged: boolean;
+  reason: string | null;
+  createdAt: string;
+};
+
+export type ProctoringReview = {
+  attempt: {
+    id: string;
+    fullName: string;
+    email: string;
+    testTitle: string;
+    baselineUrl: string | null;
+    proctorStatus: string;
+    proctorNote: string | null;
+    violationCount: number;
+    autoSubmitted: boolean;
+    tabSwitchCount: number;
+  };
+  counts: Record<string, number>;
+  events: ProctorEvent[];
+  snapshots: ProctorSnapshot[];
 };

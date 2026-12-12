@@ -1,7 +1,9 @@
 // daily background jobs
 import cron from 'node-cron';
 import { query } from '../db';
+import { config } from '../config';
 import { sendEmail } from '../services/email';
+import { destroyAsset } from '../services/cloudinary';
 
 // expires old plans and sends reminders
 export async function runSubscriptionJobs() {
@@ -43,9 +45,29 @@ export async function runSubscriptionJobs() {
   return { expired: expired.rowCount ?? 0, reminders: ending.rows.length };
 }
 
+// deletes old proctoring snapshots
+export async function runSnapshotCleanup() {
+  const old = await query(
+    `SELECT id, cloudinary_public_id FROM proctor_snapshots
+     WHERE created_at < now() - make_interval(days => $1)`,
+    [config.snapshotRetentionDays]
+  );
+
+  for (const snapshot of old.rows) {
+    try {
+      await destroyAsset(snapshot.cloudinary_public_id);
+      await query('DELETE FROM proctor_snapshots WHERE id = $1', [snapshot.id]);
+    } catch (error) {
+      console.error('Snapshot cleanup failed for', snapshot.id, error);
+    }
+  }
+  return old.rows.length;
+}
+
 // starts the daily jobs
 export function startScheduler() {
   cron.schedule('0 3 * * *', () => {
     runSubscriptionJobs().catch((error) => console.error('Scheduler failed:', error));
+    runSnapshotCleanup().catch((error) => console.error('Snapshot cleanup failed:', error));
   });
 }

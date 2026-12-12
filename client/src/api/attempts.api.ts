@@ -46,10 +46,10 @@ export function submitAttempt(attemptId: string) {
 }
 
 export function recordEvent(attemptId: string) {
-  return api<{ tabSwitchCount: number }>(`/taker/attempts/${attemptId}/event`, {
-    method: 'POST',
-    body: JSON.stringify({ type: 'tab_switch' }),
-  });
+  return api<{ tabSwitchCount: number; violationCount: number; autoSubmitted: boolean }>(
+    `/taker/attempts/${attemptId}/event`,
+    { method: 'POST', body: JSON.stringify({ type: 'tab_switch' }) }
+  );
 }
 
 export function getResult(attemptId: string) {
