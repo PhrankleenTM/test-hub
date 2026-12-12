@@ -1,8 +1,10 @@
 # TestHub
 
-A web-based Computer-Based Test (CBT) platform. Test setters create workspaces, build tests and grade results. Test takers sign up under a workspace, take timed tests, and see their results.
+A web-based Computer-Based Test (CBT) platform. One account can belong to many workspaces. Test setters create workspaces, build tests and grade results. Test takers sign up under a workspace, take timed tests, and see their results.
 
 The product name "TestHub" is a placeholder and lives in the page titles and UI text, easy to change.
+
+What it can do: workspaces and teams, tests with five question types, images, question bank, bulk import, timed attempts with autosave, proctoring (browser checks and camera), grading, analytics, certificates, plans and payments, and self-hosted or SMTP email.
 
 ## Prerequisites
 
@@ -42,16 +44,28 @@ SMTP_PASS=
 PAYSTACK_SECRET_KEY=
 PAYSTACK_PUBLIC_KEY=
 PLATFORM_COMMISSION_PERCENT=5
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+SNAPSHOT_RETENTION_DAYS=90
+ANTHROPIC_API_KEY=
+AI_MARKING_MODEL=
 ```
 
 Every email is saved and readable in the development inbox at http://localhost:5173/dev/mail. If `SMTP_HOST` is set, it is also sent through that mail server.
 
-Paystack is optional until you have keys. The webhook URL is `POST /api/webhooks/paystack`.
+Paystack, Cloudinary and Anthropic are optional until you have keys. Without them checkout, image uploads and AI suggestions return a clear message. The Paystack webhook URL is `POST /api/webhooks/paystack`.
 
 Run it:
 
 ```bash
 npm run dev
+```
+
+Optional demo data (owner and taker logins, one test):
+
+```bash
+npm run seed
 ```
 
 Check it works at http://localhost:5000/api/health. You should see `{ "status": "ok" }`.
@@ -84,6 +98,11 @@ npm run setup:mediapipe
   - `sql/schema.sql` is the full database schema.
 - `client/` is the React app built with Vite.
 - `PROJECT.md` is the project log: status, decisions, next steps and change history.
+- `CHECKLIST.md` is the verification status of the PRD checklists.
+
+## Installing as an app
+
+The client has a web app manifest and a service worker that caches only static files, never API responses or test questions. In a production build (`npm run build` then `npm run preview`) you can install it from the browser menu on desktop or phone.
 
 ## How the timer works
 

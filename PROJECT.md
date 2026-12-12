@@ -12,12 +12,13 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-12
-- Last completed step: Phase 10 analytics, certificates and AI marking. Workspace and per test analytics with charts, taker progress, PDF certificates with public verification, and AI suggested theory marks (needs an Anthropic key).
-- Currently working on: nothing, waiting for approval to start Phase 11
+- Last completed step: Phase 11 polish. PWA manifest and service worker (static files only), auth rate limiting, error boundary, autosave retry, seed script, README and the verification checklist.
+- Currently working on: nothing. The MVP build is complete, waiting for the owner checks.
 
 ## 3. Next Steps
 
-1. Approve Phase 11: polish (loading, error and empty states, mobile, PWA, rate limiting, README, seed data, final walkthrough and both checklists).
+1. Owner checks in `CHECKLIST.md`: live Paystack payment, Anthropic key, webcam proctoring, phone layout, PWA install, CSV in Excel.
+2. Optional improvements later: lazy load heavy pages to shrink the bundle, workspace deletion, more UI polish.
 
 ## 4. Tech Stack
 
@@ -182,6 +183,7 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Analytics | Done | `server/src/routes/analytics.routes.ts`, `client/src/pages/admin/AnalyticsPage.tsx`, `TakerProgressPage.tsx` |
 | Certificates | Done | `server/src/services/certificates.ts`, `client/src/pages/public/VerifyCertificatePage.tsx` |
 | AI assisted marking | Done (needs API key) | `server/src/routes/ai.routes.ts`, `client/src/pages/admin/GradeAttemptPage.tsx` |
+| PWA, rate limiting, error boundary | Done | `client/public/{manifest.webmanifest,sw.js}`, `server/src/app.ts`, `ErrorBoundary.tsx` |
 | Payments and plans | Not started | Phase 8 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
@@ -327,6 +329,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 - Camera and face detection in the browser still need a real webcam test by the owner. The server side, snapshot upload and signed review were tested.
 
 ## 14. Change Log
+
+### 2026-12-12 Phase 11: polish
+- What changed: Added the PWA manifest, icons and a service worker that caches only static files, auth rate limiting, a render error boundary, automatic retry for failed autosaves, a demo seed script, README updates and `CHECKLIST.md`.
+- Files touched: `server/src/app.ts`, `server/package.json`, `server/scripts/seed.js`, `client/{index.html, public/{manifest.webmanifest,sw.js,icon.svg}, src/{main.tsx, hooks/useAutosave.ts, components/layout/ErrorBoundary.tsx}}`, `README.md`, `CHECKLIST.md`.
+- Approved by owner: yes
 
 ### 2026-12-12 Phase 10: analytics, certificates and AI marking
 - What changed: Added workspace and per test analytics with charts, taker progress, certificate creation with a PDF download and a public verification page, and AI suggested marks for theory answers (plan gated and rate limited).

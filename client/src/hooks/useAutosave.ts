@@ -17,6 +17,9 @@ export function useAutosave(save: (questionId: string) => Promise<void>) {
       setStatus('saved');
     } catch {
       setStatus('error');
+      // keep retrying until it saves
+      pending.current.add(questionId);
+      timers.current[questionId] = setTimeout(() => saveNow(questionId), 5000);
     }
   }
 

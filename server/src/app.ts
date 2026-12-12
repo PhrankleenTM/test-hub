@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
 import { config } from './config';
 import { query } from './db';
 import { authRouter } from './routes/auth.routes';
@@ -37,6 +38,19 @@ app.post('/api/webhooks/paystack', express.raw({ type: 'application/json' }), pa
 
 app.use(express.json());
 app.use(cookieParser());
+
+// slows down password guessing
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many attempts, try again in 15 minutes' },
+});
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/admin/signup', authLimiter);
+app.use('/api/auth/taker/signup', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
 
 // checks server and database
 app.get('/api/health', async (_req, res) => {
