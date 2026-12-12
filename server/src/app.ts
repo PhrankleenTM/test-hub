@@ -18,12 +18,19 @@ import { bankRouter } from './routes/bank.routes';
 import { importRouter } from './routes/import.routes';
 import { uploadsRouter } from './routes/uploads.routes';
 import { devMailRouter } from './routes/dev-mail.routes';
+import { billingRouter, adminPaymentsRouter } from './routes/billing.routes';
+import { takerPaymentsRouter } from './routes/payments.routes';
+import { paystackWebhook } from './routes/webhooks.routes';
 import { errorHandler } from './middleware/errorHandler';
 
 export const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: config.clientUrl, credentials: true }));
+
+// the webhook needs the raw body for its signature
+app.post('/api/webhooks/paystack', express.raw({ type: 'application/json' }), paystackWebhook);
+
 app.use(express.json());
 app.use(cookieParser());
 
@@ -48,6 +55,9 @@ app.use('/api/uploads', uploadsRouter);
 app.use('/api/dev/mail', devMailRouter);
 app.use('/api/taker', attemptsRouter);
 app.use('/api/taker', resultsRouter);
+app.use('/api/taker', takerPaymentsRouter);
+app.use('/api/billing', billingRouter);
+app.use('/api/admin', adminPaymentsRouter);
 
 // unknown api route
 app.use('/api', (_req, res) => {

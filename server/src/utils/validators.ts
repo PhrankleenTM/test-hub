@@ -48,6 +48,7 @@ export const testCreateSchema = z.object({
   negativeMarkingEnabled: z.boolean().default(false),
   negativeMarkFraction: z.coerce.number().min(0).max(1).default(0),
   partialCreditMultiple: z.boolean().default(false),
+  priceKobo: z.coerce.number().int().min(0, 'Price cannot be negative').default(0),
   accessCode: z.string().trim().max(50).nullable().optional(),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
@@ -67,6 +68,7 @@ export const testUpdateSchema = z.object({
   negativeMarkingEnabled: z.boolean().optional(),
   negativeMarkFraction: z.coerce.number().min(0).max(1).optional(),
   partialCreditMultiple: z.boolean().optional(),
+  priceKobo: z.coerce.number().int().min(0).optional(),
   accessCode: z.string().trim().max(50).nullable().optional(),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
@@ -187,6 +189,18 @@ export const updateProfileSchema = z.object({
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Enter your current password'),
   newPassword: passwordField,
+});
+
+export const billingCheckoutSchema = z.object({
+  planCode: z.string().trim().min(1, 'Choose a plan'),
+  period: z.enum(['monthly', 'yearly']).default('monthly'),
+});
+
+export const payoutAccountSchema = z.object({
+  bankCode: z.string().trim().min(1, 'Choose a bank'),
+  bankName: z.string().trim().min(1, 'Choose a bank'),
+  accountNumber: z.string().trim().regex(/^\d{10}$/, 'Enter a 10 digit account number'),
+  accountName: z.string().trim().min(2, 'Enter the account name'),
 });
 
 export const idSchema = z.string().uuid('Invalid id');

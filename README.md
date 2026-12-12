@@ -39,9 +39,14 @@ SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
+PAYSTACK_SECRET_KEY=
+PAYSTACK_PUBLIC_KEY=
+PLATFORM_COMMISSION_PERCENT=5
 ```
 
 Every email is saved and readable in the development inbox at http://localhost:5173/dev/mail. If `SMTP_HOST` is set, it is also sent through that mail server.
+
+Paystack is optional until you have keys. The webhook URL is `POST /api/webhooks/paystack`.
 
 Run it:
 

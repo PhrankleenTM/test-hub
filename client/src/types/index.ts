@@ -79,6 +79,7 @@ export type Test = {
   negativeMarkFraction: number;
   partialCreditMultiple: boolean;
   accessCode: string | null;
+  priceKobo: number;
   questionCount?: number;
   attemptCount?: number;
   createdAt: string;
@@ -149,6 +150,7 @@ export type TestInput = {
   negativeMarkingEnabled?: boolean;
   negativeMarkFraction?: number;
   partialCreditMultiple?: boolean;
+  priceKobo?: number;
   accessCode?: string | null;
   availableFrom?: string | null;
   availableUntil?: string | null;
@@ -168,6 +170,8 @@ export type TakerTest = {
   questionCount: number;
   totalMarks: number;
   attemptsUsed: number;
+  priceKobo: number;
+  hasPaidAttempt: boolean;
   myStatus: MyStatus;
   inProgressAttemptId: string | null;
 };
@@ -186,6 +190,8 @@ export type TakerTestInfo = {
   availableFrom: string | null;
   availableUntil: string | null;
   hasAccessCode: boolean;
+  priceKobo: number;
+  hasPaidAttempt: boolean;
 };
 
 export type AttemptOption = {
@@ -378,4 +384,60 @@ export type Invitation = {
 export type TeamResponse = {
   members: TeamMember[];
   invitations: Invitation[];
+};
+
+export type Plan = {
+  code: string;
+  name: string;
+  priceMonthlyKobo: number;
+  yearlyDiscountPercent: number;
+  maxPublishedTests: number | null;
+  maxAttemptsPerMonth: number | null;
+  maxAdmins: number | null;
+  allowFullProctoring: boolean;
+  allowAiMarking: boolean;
+  allowCertificates: boolean;
+  allowPaidTests: boolean;
+};
+
+export type Subscription = {
+  id: string;
+  plan_code: string;
+  billing_period: string;
+  status: string;
+  current_period_start: string;
+  current_period_end: string;
+};
+
+export type BillingInfo = {
+  plan: Plan;
+  usage: { publishedTests: number; attemptsThisMonth: number; admins: number };
+  subscription: Subscription | null;
+  payout: { subaccountCode: string | null; bankName: string | null; last4: string | null };
+  plans: Plan[];
+};
+
+export type Bank = {
+  code: string;
+  name: string;
+};
+
+export type EarningPayment = {
+  id: string;
+  amountKobo: number;
+  platformFeeKobo: number;
+  status: string;
+  reference: string;
+  paidAt: string | null;
+  createdAt: string;
+  testTitle: string | null;
+  takerName: string;
+  takerEmail: string;
+};
+
+export type EarningsInfo = {
+  grossKobo: number;
+  feesKobo: number;
+  netKobo: number;
+  payments: EarningPayment[];
 };

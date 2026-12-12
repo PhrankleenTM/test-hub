@@ -11,14 +11,14 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 ## 2. Current Status
 
 - Stage: Building
-- Last updated: 2026-12-09
-- Last completed step: Multi-workspace accounts. One global login, memberships with a role per workspace, account dashboard, workspace switcher, admin sidebar, profile photo, plan summary and activity.
-- Currently working on: nothing, waiting for approval to start Phase 8
+- Last updated: 2026-12-12
+- Last completed step: Phase 8 payments. Plans and subscriptions, plan limit checks, Paystack checkout and webhook handling, paid tests with purchase entitlement, payout account setup, billing and earnings pages.
+- Currently working on: nothing, waiting for approval to start Phase 9
 
 ## 3. Next Steps
 
-1. Approve Phase 8: payments (plans, subscriptions, plan limits, paid tests, webhooks, billing and earnings pages).
-2. Add `RESEND_API_KEY` and Cloudinary credentials to `server/.env` for live emails and image uploads.
+1. Approve Phase 9: proctoring (basic then full, snapshots, review page, auto-submit on violations).
+2. Add live Paystack keys to `server/.env` to test real checkout.
 
 ## 4. Tech Stack
 
@@ -76,16 +76,24 @@ CBT/
         dev-mail.routes.ts <- development inbox (not in production)
         team.routes.ts  <- team, invitations and accepting an invite
         workspace.routes.ts <- public lookup and owner branding
+        billing.routes.ts <- plans, checkout, payouts, earnings, refunds
+        payments.routes.ts <- taker payment for a paid test
+        webhooks.routes.ts <- signed Paystack webhook
       services/
         grading.ts      <- pure marking function
         attemptTimer.ts <- seconds left and expiry helpers
         email.ts        <- local inbox plus optional SMTP
         smtp.ts         <- small SMTP client, no extra library
+        paystack.ts     <- Paystack api calls
+        subscriptions.ts <- activates plans from successful payments
+        planLimits.ts   <- plan limits and monthly usage
         importParser.ts <- spreadsheet row parsing and validation
       emails/
         verifyEmail.ts  <- verification email html
         resetPassword.ts <- reset email html
         invitation.ts   <- team invite email html
+      jobs/
+        scheduler.ts    <- daily plan expiry and reminders
       utils/
         slug.ts         <- makes workspace slugs
         validators.ts   <- Zod schemas
@@ -108,6 +116,8 @@ CBT/
         uploads.api.ts  <- signed upload call
         devMail.api.ts  <- dev inbox calls
         team.api.ts     <- team and invite calls
+        billing.api.ts  <- billing, banks, payout and earnings calls
+        payments.api.ts <- taker payment calls
       context/
         AuthContext.tsx <- who is logged in
       components/
@@ -116,12 +126,12 @@ CBT/
         admin/TestSettingsForm.tsx, AdminQuestionList.tsx, QuestionForm.tsx, AddFromBank.tsx
         test/TimerBar.tsx, QuestionNavigator.tsx, OptionList.tsx, QuestionCard.tsx
       hooks/useAutosave.ts, useWorkspaceBranding.ts
-      utils/formatTime.ts, csv.ts, tokens.ts, sessionHome.ts
+      utils/formatTime.ts, csv.ts, tokens.ts, sessionHome.ts, money.ts
       pages/
         AccountDashboardPage.tsx
         public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage, AcceptInvitePage, DevMailPage
-        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx
-        taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx
+        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx, BillingPage.tsx, BillingCallbackPage.tsx, EarningsPage.tsx
+        taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx, PayForTestPage.tsx, PaymentCallbackPage.tsx
         NotFoundPage.tsx
       types/index.ts    <- shared types
 ```
@@ -152,6 +162,8 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Own mail provider and dev inbox | Done | `server/src/services/{email,smtp}.ts`, `server/src/routes/dev-mail.routes.ts`, `client/src/pages/public/DevMailPage.tsx` |
 | Question power features | Done | `QuestionForm.tsx`, `QuestionBankPage.tsx`, `ImportQuestionsPage.tsx`, `server/src/services/importParser.ts` |
 | Team, access codes, branding | Done | `server/src/routes/team.routes.ts`, `client/src/pages/admin/TeamPage.tsx`, `BrandingPage.tsx` |
+| Plans, subscriptions and limits | Done | `server/src/services/{planLimits,subscriptions,paystack}.ts`, `client/src/pages/admin/BillingPage.tsx` |
+| Paid tests and earnings | Done | `payments.routes.ts`, `EarningsPage.tsx`, `PayForTestPage.tsx` |
 | Payments and plans | Not started | Phase 8 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
@@ -221,6 +233,16 @@ Tables: workspaces, users (global accounts), memberships (account + workspace + 
 | DELETE | `/api/admin/team/members/:userId` | Done | Owner removes an invited admin |
 | POST | `/api/auth/accept-invite` | Done | Accept an invitation and log in |
 | PUT | `/api/admin/workspace/branding` | Done | Owner updates logo, colour, message, contact |
+| GET | `/api/billing` | Done | Plan, usage, plans and payout info |
+| POST | `/api/billing/checkout` | Done | Start a plan checkout |
+| GET | `/api/billing/verify` | Done | Verify and activate a plan payment |
+| GET | `/api/billing/banks` | Done | Banks for payouts |
+| POST | `/api/billing/payout-account` | Done | Create the Paystack subaccount |
+| GET | `/api/billing/earnings` | Done | Paid test payments and totals |
+| POST | `/api/admin/payments/:id/mark-refunded` | Done | Manual refund marker |
+| POST | `/api/taker/tests/:testId/pay` | Done | Start checkout for a paid test |
+| GET | `/api/taker/payments/verify` | Done | Verify a test payment |
+| POST | `/api/webhooks/paystack` | Done | Signed Paystack webhook with the raw body |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -267,12 +289,18 @@ App at http://localhost:5173. Build check: `npm run build`.
 ## 12. Open Questions
 
 1. Product name: keep "TestHub" for now? (PRD says it is a placeholder.)
+2. Paystack secret and public keys: needed for live checkout. The webhook and activation were tested locally, but no real payment has been made.
 
 ## 13. Known Issues
 
 - Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 
 ## 14. Change Log
+
+### 2026-12-12 Phase 8: payments and plans
+- What changed: Added workspace plans and subscriptions, plan limit checks (published tests, monthly attempts, admins, paid tests), Paystack checkout and a signed idempotent webhook, paid tests with purchase entitlement and refunds, payout account setup, and the billing and earnings pages.
+- Files touched: `server/sql/schema.sql`, `server/src/{app.ts, index.ts, config.ts, routes/{billing,payments,webhooks,tests,attempts,team}.routes.ts, services/{paystack,subscriptions,planLimits}.ts, jobs/scheduler.ts, utils/validators.ts}`, `client/src/{App.tsx, types/index.ts, api/{billing,payments}.api.ts, utils/money.ts, components/{layout,admin}/*, pages/*}`.
+- Approved by owner: yes
 
 ### 2026-12-12 Real mail through Brevo
 - What changed: Configured Brevo SMTP in `server/.env` and verified a real email delivery. Fixed the SMTP client so `MAIL FROM` uses the bare address and failed logins never print the password.

@@ -4,6 +4,7 @@ import { query } from '../db';
 import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
+import { getWorkspacePlan } from '../services/planLimits';
 import {
   idSchema,
   testCreateSchema,
@@ -39,6 +40,7 @@ function toTest(row: Row) {
     negativeMarkFraction: Number(row.negative_mark_fraction),
     partialCreditMultiple: row.partial_credit_multiple,
     accessCode: row.access_code,
+    priceKobo: Number(row.price_kobo ?? 0),
     questionCount: row.question_count === undefined ? undefined : Number(row.question_count),
     attemptCount: row.attempt_count === undefined ? undefined : Number(row.attempt_count),
     createdAt: row.created_at,
@@ -76,13 +78,21 @@ adminTestsRouter.get('/', async (req, res) => {
 // create a draft test
 adminTestsRouter.post('/', async (req, res) => {
   const body = validate(testCreateSchema, req.body);
+
+  if (body.priceKobo > 0) {
+    const plan = await getWorkspacePlan(req.user!.workspaceId);
+    if (!plan.allowPaidTests) {
+      throw new AppError(402, `Your ${plan.name} plan does not allow paid tests. Upgrade to charge for tests.`);
+    }
+  }
+
   const result = await query(
     `INSERT INTO tests (workspace_id, created_by, title, description, instructions,
        duration_minutes, pass_mark_percent, max_attempts, shuffle_questions, shuffle_options,
        show_result_immediately, available_from, available_until,
        random_question_count, negative_marking_enabled, negative_mark_fraction, partial_credit_multiple,
-       access_code)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+       access_code, price_kobo)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
      RETURNING *`,
     [
       req.user!.workspaceId,
@@ -103,6 +113,7 @@ adminTestsRouter.post('/', async (req, res) => {
       body.negativeMarkFraction,
       body.partialCreditMultiple,
       body.accessCode || null,
+      body.priceKobo,
     ]
   );
 
@@ -152,6 +163,13 @@ adminTestsRouter.put('/:testId', async (req, res) => {
   const body = validate(testUpdateSchema, req.body);
   const existing = await findTest(testId, req.user!.workspaceId);
 
+  if (body.priceKobo !== undefined && body.priceKobo > 0) {
+    const plan = await getWorkspacePlan(req.user!.workspaceId);
+    if (!plan.allowPaidTests) {
+      throw new AppError(402, `Your ${plan.name} plan does not allow paid tests. Upgrade to charge for tests.`);
+    }
+  }
+
   // questions and duration are locked after publishing
   if (existing.status !== 'draft') {
     const lockedFields = [
@@ -191,6 +209,7 @@ adminTestsRouter.put('/:testId', async (req, res) => {
       body.negativeMarkFraction ?? Number(existing.negative_mark_fraction),
     partialCreditMultiple: body.partialCreditMultiple ?? existing.partial_credit_multiple,
     accessCode: body.accessCode !== undefined ? body.accessCode : existing.access_code,
+    priceKobo: body.priceKobo !== undefined ? body.priceKobo : Number(existing.price_kobo),
     availableFrom:
       body.availableFrom !== undefined ? body.availableFrom : existing.available_from,
     availableUntil:
@@ -202,8 +221,8 @@ adminTestsRouter.put('/:testId', async (req, res) => {
        pass_mark_percent=$5, max_attempts=$6, shuffle_questions=$7, shuffle_options=$8,
        show_result_immediately=$9, available_from=$10, available_until=$11,
        random_question_count=$12, negative_marking_enabled=$13, negative_mark_fraction=$14,
-       partial_credit_multiple=$15, access_code=$16, updated_at=now()
-     WHERE id=$17 AND workspace_id=$18
+       partial_credit_multiple=$15, access_code=$16, price_kobo=$17, updated_at=now()
+     WHERE id=$18 AND workspace_id=$19
      RETURNING *`,
     [
       next.title,
@@ -222,6 +241,7 @@ adminTestsRouter.put('/:testId', async (req, res) => {
       next.negativeMarkFraction,
       next.partialCreditMultiple,
       next.accessCode,
+      next.priceKobo,
       testId,
       req.user!.workspaceId,
     ]
@@ -283,6 +303,24 @@ adminTestsRouter.post('/:testId/publish', async (req, res) => {
       400,
       `The random pool asks for ${test.random_question_count} questions but only ${questionsResult.rows.length} exist`
     );
+  }
+
+  const plan = await getWorkspacePlan(req.user!.workspaceId);
+  if (plan.maxPublishedTests !== null) {
+    const published = await query(
+      `SELECT count(*)::int AS count FROM tests
+       WHERE workspace_id = $1 AND status = 'published' AND id <> $2`,
+      [req.user!.workspaceId, testId]
+    );
+    if (published.rows[0].count >= plan.maxPublishedTests) {
+      throw new AppError(
+        402,
+        `Your ${plan.name} plan allows ${plan.maxPublishedTests} published tests. Upgrade to publish more.`
+      );
+    }
+  }
+  if (Number(test.price_kobo) > 0 && !plan.allowPaidTests) {
+    throw new AppError(402, `Your ${plan.name} plan does not allow paid tests. Upgrade to charge for tests.`);
   }
 
   for (const question of questionsResult.rows) {

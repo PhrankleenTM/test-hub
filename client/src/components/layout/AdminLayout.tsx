@@ -10,6 +10,8 @@ const navItems = [
   { to: '/admin/bank', label: 'Question bank' },
   { to: '/admin/takers', label: 'Test takers' },
   { to: '/admin/team', label: 'Team' },
+  { to: '/admin/billing', label: 'Billing', ownerOnly: true },
+  { to: '/admin/earnings', label: 'Earnings', ownerOnly: true },
   { to: '/admin/branding', label: 'Branding', ownerOnly: true },
 ];
 

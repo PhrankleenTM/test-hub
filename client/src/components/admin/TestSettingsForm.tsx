@@ -37,6 +37,7 @@ export function TestSettingsForm({ test, onSaved }: Props) {
   const [negativeFraction, setNegativeFraction] = useState(String(test.negativeMarkFraction));
   const [partialCredit, setPartialCredit] = useState(test.partialCreditMultiple);
   const [accessCode, setAccessCode] = useState(test.accessCode ?? '');
+  const [priceNaira, setPriceNaira] = useState(String(test.priceKobo / 100));
   const [availableFrom, setAvailableFrom] = useState(toLocalInput(test.availableFrom));
   const [availableUntil, setAvailableUntil] = useState(toLocalInput(test.availableUntil));
   const [error, setError] = useState('');
@@ -65,6 +66,7 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         negativeMarkFraction: Number(negativeFraction),
         partialCreditMultiple: partialCredit,
         accessCode: accessCode.trim() || null,
+        priceKobo: Math.round((Number(priceNaira) || 0) * 100),
         availableFrom: availableFrom ? new Date(availableFrom).toISOString() : null,
         availableUntil: availableUntil ? new Date(availableUntil).toISOString() : null,
       });
@@ -216,6 +218,14 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         value={accessCode}
         onChange={setAccessCode}
         hint="Takers must type this before starting"
+      />
+
+      <Input
+        label="Price in Naira (0 means free)"
+        type="number"
+        value={priceNaira}
+        onChange={setPriceNaira}
+        hint="Paid tests need a plan that allows them"
       />
 
       {locked && (

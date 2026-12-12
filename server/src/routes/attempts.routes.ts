@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
 import { markQuestion } from '../services/grading';
+import { getWorkspacePlan } from '../services/planLimits';
 import { isExpired, secondsLeft } from '../services/attemptTimer';
 import {
   answerInputSchema,
@@ -158,10 +159,12 @@ async function finishAttempt(attemptId: string) {
 attemptsRouter.get('/tests', async (req, res) => {
   const result = await query(
     `SELECT t.id, t.title, t.description, t.duration_minutes, t.max_attempts,
-       t.available_from, t.available_until, t.status,
+       t.available_from, t.available_until, t.status, t.price_kobo,
        (SELECT count(*) FROM questions q WHERE q.test_id = t.id) AS question_count,
        (SELECT coalesce(sum(q.marks), 0) FROM questions q WHERE q.test_id = t.id) AS total_marks,
        (SELECT count(*) FROM attempts a WHERE a.test_id = t.id AND a.user_id = $2) AS attempts_used,
+       (SELECT count(*) FROM payments p WHERE p.user_id = $2 AND p.test_id = t.id
+         AND p.kind = 'test_fee' AND p.status = 'success' AND p.attempts_used < t.max_attempts) AS paid_attempts,
        (SELECT a.status FROM attempts a WHERE a.test_id = t.id AND a.user_id = $2
           ORDER BY a.started_at DESC LIMIT 1) AS my_status,
        (SELECT a.id FROM attempts a WHERE a.test_id = t.id AND a.user_id = $2
@@ -188,6 +191,8 @@ attemptsRouter.get('/tests', async (req, res) => {
       questionCount: Number(row.question_count),
       totalMarks: Number(row.total_marks),
       attemptsUsed: Number(row.attempts_used),
+      priceKobo: Number(row.price_kobo),
+      hasPaidAttempt: Number(row.paid_attempts) > 0,
       myStatus: row.my_status,
       inProgressAttemptId: row.in_progress_attempt_id,
     }))
@@ -201,7 +206,9 @@ attemptsRouter.get('/tests/:testId', async (req, res) => {
     `SELECT t.*,
        (SELECT count(*) FROM questions q WHERE q.test_id = t.id) AS question_count,
        (SELECT coalesce(sum(q.marks), 0) FROM questions q WHERE q.test_id = t.id) AS total_marks,
-       (SELECT count(*) FROM attempts a WHERE a.test_id = t.id AND a.user_id = $3) AS attempts_used
+       (SELECT count(*) FROM attempts a WHERE a.test_id = t.id AND a.user_id = $3) AS attempts_used,
+       (SELECT count(*) FROM payments p WHERE p.user_id = $3 AND p.test_id = t.id
+         AND p.kind = 'test_fee' AND p.status = 'success' AND p.attempts_used < t.max_attempts) AS paid_attempts
      FROM tests t
      WHERE t.id = $1 AND t.workspace_id = $2 AND t.status = 'published'`,
     [testId, req.user!.workspaceId, req.user!.userId]
@@ -226,6 +233,8 @@ attemptsRouter.get('/tests/:testId', async (req, res) => {
     availableFrom: test.available_from,
     availableUntil: test.available_until,
     hasAccessCode: Boolean(test.access_code),
+    priceKobo: Number(test.price_kobo),
+    hasPaidAttempt: Number(test.paid_attempts) > 0,
   });
 });
 
@@ -282,6 +291,36 @@ attemptsRouter.post('/tests/:testId/start', async (req, res) => {
       throw new AppError(409, `You have used all ${test.max_attempts} attempt(s) for this test`);
     }
 
+    // monthly attempt limit from the plan
+    const plan = await getWorkspacePlan(req.user!.workspaceId);
+    if (plan.maxAttemptsPerMonth !== null) {
+      const monthly = await client.query(
+        `SELECT count(*)::int AS count FROM attempts a JOIN tests t ON t.id = a.test_id
+         WHERE t.workspace_id = $1 AND a.started_at >= date_trunc('month', now())`,
+        [req.user!.workspaceId]
+      );
+      if (monthly.rows[0].count >= plan.maxAttemptsPerMonth) {
+        throw new AppError(
+          402,
+          `Your ${plan.name} plan allows ${plan.maxAttemptsPerMonth} attempts per month. Upgrade to continue.`
+        );
+      }
+    }
+
+    // paid tests need an unused purchase
+    let paymentId: string | null = null;
+    if (Number(test.price_kobo) > 0) {
+      const paid = await client.query(
+        `SELECT id FROM payments WHERE user_id = $1 AND test_id = $2 AND kind = 'test_fee'
+           AND status = 'success' AND attempts_used < $3 ORDER BY paid_at LIMIT 1`,
+        [req.user!.userId, testId, test.max_attempts]
+      );
+      if (!paid.rows[0]) {
+        throw new AppError(402, 'Pay for this test before starting');
+      }
+      paymentId = paid.rows[0].id;
+    }
+
     const questionsResult = await client.query(
       'SELECT id, marks FROM questions WHERE test_id = $1 ORDER BY position',
       [testId]
@@ -308,11 +347,24 @@ attemptsRouter.post('/tests/:testId/start', async (req, res) => {
     const totalMarks = ordered.reduce((sum, question) => sum + Number(question.marks), 0);
 
     const attemptResult = await client.query(
-      `INSERT INTO attempts (test_id, user_id, expires_at, question_order, total_marks)
-       VALUES ($1, $2, now() + make_interval(mins => $3), $4::jsonb, $5)
+      `INSERT INTO attempts (test_id, user_id, expires_at, question_order, total_marks, payment_id)
+       VALUES ($1, $2, now() + make_interval(mins => $3), $4::jsonb, $5, $6)
        RETURNING id, expires_at`,
-      [testId, req.user!.userId, test.duration_minutes, JSON.stringify(questionOrder), totalMarks]
+      [
+        testId,
+        req.user!.userId,
+        test.duration_minutes,
+        JSON.stringify(questionOrder),
+        totalMarks,
+        paymentId,
+      ]
     );
+
+    if (paymentId) {
+      await client.query('UPDATE payments SET attempts_used = attempts_used + 1 WHERE id = $1', [
+        paymentId,
+      ]);
+    }
 
     await client.query('COMMIT');
 

@@ -24,10 +24,15 @@ import { QuestionBankPage } from './pages/admin/QuestionBankPage';
 import { ImportQuestionsPage } from './pages/admin/ImportQuestionsPage';
 import { TeamPage } from './pages/admin/TeamPage';
 import { BrandingPage } from './pages/admin/BrandingPage';
+import { BillingPage } from './pages/admin/BillingPage';
+import { BillingCallbackPage } from './pages/admin/BillingCallbackPage';
+import { EarningsPage } from './pages/admin/EarningsPage';
 import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
 import { TestInstructionsPage } from './pages/taker/TestInstructionsPage';
 import { TakeTestPage } from './pages/taker/TakeTestPage';
 import { ResultPage } from './pages/taker/ResultPage';
+import { PayForTestPage } from './pages/taker/PayForTestPage';
+import { PaymentCallbackPage } from './pages/taker/PaymentCallbackPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 function App() {
@@ -63,6 +68,9 @@ function App() {
           <Route path="/admin/tests/:testId/import" element={<ImportQuestionsPage />} />
           <Route path="/admin/team" element={<TeamPage />} />
           <Route path="/admin/branding" element={<BrandingPage />} />
+          <Route path="/admin/billing" element={<BillingPage />} />
+          <Route path="/admin/billing/callback" element={<BillingCallbackPage />} />
+          <Route path="/admin/earnings" element={<EarningsPage />} />
         </Route>
       </Route>
 
@@ -71,6 +79,8 @@ function App() {
         <Route path="/taker/tests/:testId" element={<TestInstructionsPage />} />
         <Route path="/taker/attempts/:attemptId" element={<TakeTestPage />} />
         <Route path="/taker/attempts/:attemptId/result" element={<ResultPage />} />
+        <Route path="/taker/tests/:testId/pay" element={<PayForTestPage />} />
+        <Route path="/taker/payments/callback" element={<PaymentCallbackPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

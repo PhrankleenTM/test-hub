@@ -5,6 +5,7 @@ import { Logo } from '../../components/layout/Logo';
 import { getTakerTest, startAttempt } from '../../api/attempts.api';
 import type { TakerTestInfo } from '../../types';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { naira } from '../../utils/money';
 
 export function TestInstructionsPage() {
   const { testId = '' } = useParams();
@@ -102,6 +103,15 @@ export function TestInstructionsPage() {
 
         {error && <div className="mt-4"><ErrorMessage message={error} /></div>}
 
+        {test.priceKobo > 0 && !test.hasPaidAttempt && (
+          <Link
+            className="mt-6 inline-block rounded-xl bg-primary px-5 py-2 font-medium text-white hover:bg-blue-800"
+            to={`/taker/tests/${test.id}/pay`}
+          >
+            Pay {naira(test.priceKobo)} to take this test
+          </Link>
+        )}
+
         {test.hasAccessCode && (
           <label className="mt-6 block max-w-xs">
             <span className="mb-1 block text-sm font-medium text-slate-700">Access code</span>
@@ -116,7 +126,12 @@ export function TestInstructionsPage() {
         <button
           className="mt-6 rounded-lg bg-primary px-5 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
           onClick={handleStart}
-          disabled={starting || !attemptsLeft || (test.hasAccessCode && !accessCode)}
+          disabled={
+            starting ||
+            !attemptsLeft ||
+            (test.hasAccessCode && !accessCode) ||
+            (test.priceKobo > 0 && !test.hasPaidAttempt)
+          }
         >
           {!attemptsLeft ? 'No attempts left' : starting ? 'Starting...' : 'Start test'}
         </button>

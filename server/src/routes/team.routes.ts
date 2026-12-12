@@ -11,6 +11,7 @@ import { createToken, hashToken } from '../utils/tokens';
 import { sendEmail } from '../services/email';
 import { invitationTemplate } from '../emails/invitation';
 import { setAuthCookie } from './auth.routes';
+import { getWorkspacePlan } from '../services/planLimits';
 
 export const teamRouter = Router();
 export const inviteRouter = Router();
@@ -54,6 +55,22 @@ teamRouter.post('/invite', requireRole('owner'), async (req, res) => {
   const body = validate(inviteSchema, req.body);
   const email = body.email.toLowerCase();
   const workspaceId = req.user!.workspaceId;
+
+  // plan limit on admins
+  const plan = await getWorkspacePlan(workspaceId);
+  if (plan.maxAdmins !== null) {
+    const admins = await query(
+      `SELECT count(*)::int AS count FROM memberships
+       WHERE workspace_id = $1 AND role IN ('owner', 'admin')`,
+      [workspaceId]
+    );
+    if (admins.rows[0].count >= plan.maxAdmins) {
+      throw new AppError(
+        402,
+        `Your ${plan.name} plan allows ${plan.maxAdmins} admin(s). Upgrade to invite more.`
+      );
+    }
+  }
 
   const existing = await query(
     `SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id

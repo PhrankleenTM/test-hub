@@ -219,6 +219,7 @@ CREATE TABLE payments (
   platform_fee_kobo INTEGER NOT NULL DEFAULT 0,
   status         TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'success', 'failed', 'refunded')),
   attempts_used  INTEGER NOT NULL DEFAULT 0,
+  billing_period TEXT CHECK (billing_period IN ('monthly', 'yearly')),
   paid_at        TIMESTAMPTZ,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );

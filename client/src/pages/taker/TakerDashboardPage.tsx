@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from '../../components/layout/Logo';
 import { VerifyBanner } from '../../components/layout/VerifyBanner';
+import { naira } from '../../utils/money';
 import { useAuth } from '../../context/AuthContext';
 import { listTakerTests } from '../../api/attempts.api';
 import type { TakerTest } from '../../types';
@@ -112,6 +113,9 @@ export function TakerDashboardPage() {
                 <p className="mt-1 text-sm text-slate-500">
                   Attempts: {test.attemptsUsed} of {test.maxAttempts}
                 </p>
+                {test.priceKobo > 0 && (
+                  <p className="mt-1 text-sm text-slate-500">Price: {naira(test.priceKobo)}</p>
+                )}
 
                 <div className="mt-4">
                   {target ? (
