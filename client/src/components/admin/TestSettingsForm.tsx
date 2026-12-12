@@ -42,6 +42,9 @@ export function TestSettingsForm({ test, onSaved }: Props) {
   const [maxViolations, setMaxViolations] = useState(String(test.maxViolations));
   const [snapshotInterval, setSnapshotInterval] = useState(String(test.snapshotIntervalSeconds));
   const [blockPaste, setBlockPaste] = useState(test.blockPaste);
+  const [aiMarking, setAiMarking] = useState(test.aiMarkingEnabled);
+  const [issueCertificate, setIssueCertificate] = useState(test.issueCertificate);
+  const [certificateTitle, setCertificateTitle] = useState(test.certificateTitle ?? '');
   const [availableFrom, setAvailableFrom] = useState(toLocalInput(test.availableFrom));
   const [availableUntil, setAvailableUntil] = useState(toLocalInput(test.availableUntil));
   const [error, setError] = useState('');
@@ -75,6 +78,9 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         maxViolations: Number(maxViolations),
         snapshotIntervalSeconds: Number(snapshotInterval),
         blockPaste,
+        aiMarkingEnabled: aiMarking,
+        issueCertificate,
+        certificateTitle: certificateTitle.trim() || null,
         availableFrom: availableFrom ? new Date(availableFrom).toISOString() : null,
         availableUntil: availableUntil ? new Date(availableUntil).toISOString() : null,
       });
@@ -282,6 +288,43 @@ export function TestSettingsForm({ test, onSaved }: Props) {
           Block paste
         </label>
         <p className="mt-2 text-xs text-slate-500">Full proctoring needs a plan that allows it.</p>
+      </fieldset>
+
+      <fieldset className="rounded-xl border border-slate-200 p-4">
+        <legend className="px-1 text-sm font-medium text-slate-700">Results extras</legend>
+
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={aiMarking}
+            disabled={locked}
+            onChange={(event) => setAiMarking(event.target.checked)}
+          />
+          AI assisted theory marking
+        </label>
+
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={issueCertificate}
+            disabled={locked}
+            onChange={(event) => setIssueCertificate(event.target.checked)}
+          />
+          Issue certificates to passing takers
+        </label>
+
+        {issueCertificate && (
+          <div className="mt-3 max-w-sm">
+            <Input
+              label="Certificate title (optional)"
+              value={certificateTitle}
+              onChange={setCertificateTitle}
+              disabled={locked}
+            />
+          </div>
+        )}
+
+        <p className="mt-2 text-xs text-slate-500">These need a plan that allows them.</p>
       </fieldset>
 
       {locked && (

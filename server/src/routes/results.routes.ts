@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
 import { gradeAttemptSchema, idSchema, validate } from '../utils/validators';
+import { ensureCertificate } from '../services/certificates';
 
 // ---------------------------------------------------------------------------
 // Taker
@@ -53,8 +54,12 @@ resultsRouter.get('/attempts/:attemptId/result', async (req, res) => {
     passed: percentage >= attempt.pass_mark_percent,
     passMarkPercent: attempt.pass_mark_percent,
     theoryPending: attempt.status === 'submitted',
+    certificateNumber: null as string | null,
     review: [] as unknown[],
   };
+
+  const certificate = await ensureCertificate(attemptId);
+  summary.certificateNumber = certificate?.certificate_number ?? null;
 
   // per question review only after full grading
   if (attempt.status !== 'graded') {
@@ -193,6 +198,14 @@ adminResultsRouter.post('/tests/:testId/release-results', async (req, res) => {
     [testId, req.user!.workspaceId]
   );
 
+  // create any certificates that now qualify
+  const graded = await query("SELECT id FROM attempts WHERE test_id = $1 AND status = 'graded'", [
+    testId,
+  ]);
+  for (const row of graded.rows) {
+    await ensureCertificate(row.id);
+  }
+
   res.json(result.rows[0]);
 });
 
@@ -235,6 +248,7 @@ adminResultsRouter.get('/attempts/:attemptId', async (req, res) => {
     .filter(Boolean)
     .map((question) => ({
       id: question!.id,
+      answerId: question!.answer_id,
       type: question!.type,
       questionText: question!.question_text,
       marks: Number(question!.marks),
@@ -348,6 +362,8 @@ adminResultsRouter.put('/attempts/:attemptId/grade', async (req, res) => {
     totalMarks: Number(updated.rows[0].total_marks),
     pendingTheory: pending.rows[0].count,
   });
+
+  await ensureCertificate(attemptId);
 });
 
 // all takers in the workspace

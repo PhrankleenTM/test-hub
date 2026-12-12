@@ -54,6 +54,9 @@ export const testCreateSchema = z.object({
   maxViolations: z.coerce.number().int().min(0).default(5),
   snapshotIntervalSeconds: z.coerce.number().int().min(10).default(30),
   blockPaste: z.boolean().default(false),
+  aiMarkingEnabled: z.boolean().default(false),
+  issueCertificate: z.boolean().default(false),
+  certificateTitle: z.string().trim().max(120).nullable().optional(),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
 });
@@ -78,6 +81,9 @@ export const testUpdateSchema = z.object({
   maxViolations: z.coerce.number().int().min(0).optional(),
   snapshotIntervalSeconds: z.coerce.number().int().min(10).optional(),
   blockPaste: z.boolean().optional(),
+  aiMarkingEnabled: z.boolean().optional(),
+  issueCertificate: z.boolean().optional(),
+  certificateTitle: z.string().trim().max(120).nullable().optional(),
   availableFrom: optionalDate,
   availableUntil: optionalDate,
 });

@@ -7,6 +7,7 @@ import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', end: true },
+  { to: '/admin/analytics', label: 'Analytics' },
   { to: '/admin/bank', label: 'Question bank' },
   { to: '/admin/takers', label: 'Test takers' },
   { to: '/admin/team', label: 'Team' },

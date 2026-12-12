@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getAttemptForGrading, gradeAttempt } from '../../api/results.api';
-import type { GradingAttempt } from '../../types';
+import { suggestMarks } from '../../api/ai.api';
+import type { GradingAttempt, GradingQuestion } from '../../types';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -26,6 +27,7 @@ export function GradeAttemptPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [suggestingId, setSuggestingId] = useState('');
 
   useEffect(() => {
     getAttemptForGrading(attemptId)
@@ -87,6 +89,21 @@ export function GradeAttemptPage() {
       setError(err instanceof Error ? err.message : 'Could not save the marks');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSuggest(question: GradingQuestion) {
+    if (!question.answerId) return;
+    setSuggestingId(question.id);
+    setError('');
+    try {
+      const result = await suggestMarks(question.answerId);
+      setMarks((current) => ({ ...current, [question.id]: String(result.suggestedMarks) }));
+      setFeedback((current) => ({ ...current, [question.id]: result.feedback }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI suggestion failed');
+    } finally {
+      setSuggestingId('');
     }
   }
 
@@ -204,6 +221,19 @@ export function GradeAttemptPage() {
                       }
                     />
                   </label>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={!question.answerId || suggestingId === question.id}
+                    onClick={() => handleSuggest(question)}
+                  >
+                    {suggestingId === question.id ? 'Asking AI...' : 'Suggest marks with AI'}
+                  </Button>
+                  <span className="text-xs text-slate-500">
+                    AI only pre-fills. Review before saving.
+                  </span>
                 </div>
               </div>
             ) : (

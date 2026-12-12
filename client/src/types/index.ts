@@ -84,6 +84,9 @@ export type Test = {
   maxViolations: number;
   snapshotIntervalSeconds: number;
   blockPaste: boolean;
+  aiMarkingEnabled: boolean;
+  issueCertificate: boolean;
+  certificateTitle: string | null;
   questionCount?: number;
   attemptCount?: number;
   createdAt: string;
@@ -160,6 +163,9 @@ export type TestInput = {
   maxViolations?: number;
   snapshotIntervalSeconds?: number;
   blockPaste?: boolean;
+  aiMarkingEnabled?: boolean;
+  issueCertificate?: boolean;
+  certificateTitle?: string | null;
   availableFrom?: string | null;
   availableUntil?: string | null;
 };
@@ -259,6 +265,7 @@ export type AttemptResult = {
   passed?: boolean;
   passMarkPercent?: number;
   theoryPending?: boolean;
+  certificateNumber?: string | null;
   review?: ReviewItem[];
 };
 
@@ -309,6 +316,7 @@ export type TestAttemptsResponse = {
 
 export type GradingQuestion = {
   id: string;
+  answerId: string | null;
   type: QuestionType;
   questionText: string;
   marks: number;
@@ -492,4 +500,61 @@ export type ProctoringReview = {
   counts: Record<string, number>;
   events: ProctorEvent[];
   snapshots: ProctorSnapshot[];
+};
+
+export type AnalyticsOverview = {
+  takers: number;
+  attempts: number;
+  publishedTests: number;
+  averageScore: number;
+  passRate: number;
+  attemptsPerDay: { day: string; count: number }[];
+};
+
+export type QuestionAnalytics = {
+  id: string;
+  questionText: string;
+  type: QuestionType;
+  marks: number;
+  answered: number;
+  correct: number;
+  skipped: number;
+  percentCorrect: number;
+  options: { id: string; text: string; picked: number }[];
+};
+
+export type TestAnalytics = {
+  test: { id: string; title: string; passMarkPercent: number };
+  summary: {
+    attemptCount: number;
+    average: number;
+    highest: number;
+    lowest: number;
+    median: number;
+    passRate: number;
+    averageTimeSeconds: number;
+    completionRate: number;
+  };
+  distribution: { band: string; count: number }[];
+  questions: QuestionAnalytics[];
+};
+
+export type ProgressItem = {
+  attemptId: string;
+  testTitle: string;
+  totalScore: number;
+  totalMarks: number;
+  percentage: number;
+  status: string;
+  startedAt: string;
+};
+
+export type CertificateCheck = {
+  valid: boolean;
+  name?: string;
+  testTitle?: string;
+  workspaceName?: string;
+  issuedAt?: string;
+  passed?: boolean;
+  percentage?: number;
 };

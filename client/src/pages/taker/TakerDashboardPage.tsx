@@ -59,6 +59,9 @@ export function TakerDashboardPage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <Logo to="/taker" />
           <div className="flex items-center gap-2 text-sm">
+            <Link className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" to="/taker/progress">
+              My progress
+            </Link>
             <span className="hidden text-slate-500 sm:inline">{workspace?.name}</span>
             <button
               className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100"

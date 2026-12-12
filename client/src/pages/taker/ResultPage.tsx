@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getResult } from '../../api/attempts.api';
+import { downloadCertificate } from '../../api/certificates.api';
 import type { AttemptResult, ReviewItem } from '../../types';
 import { Badge } from '../../components/ui/Badge';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
@@ -21,6 +22,8 @@ export function ResultPage() {
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     getResult(attemptId)
@@ -28,6 +31,18 @@ export function ResultPage() {
       .catch((err) => setError(err instanceof Error ? err.message : 'Could not load the result'))
       .finally(() => setLoading(false));
   }, [attemptId]);
+
+  async function handleDownload() {
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      await downloadCertificate(attemptId);
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : 'Could not download the certificate');
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   if (loading) {
     return <Spinner label="Loading result..." />;
@@ -89,6 +104,19 @@ export function ResultPage() {
               <p className="mt-4 rounded-xl bg-orange-50 px-4 py-3 text-sm text-orange-700">
                 Theory answers are still waiting to be graded, so your total may change.
               </p>
+            )}
+
+            {result.certificateNumber && (
+              <div className="mt-4">
+                {downloadError && <ErrorMessage message={downloadError} />}
+                <button
+                  className="rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+                  onClick={handleDownload}
+                  disabled={downloading}
+                >
+                  {downloading ? 'Preparing...' : 'Download certificate'}
+                </button>
+              </div>
             )}
           </div>
 

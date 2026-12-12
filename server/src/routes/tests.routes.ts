@@ -45,6 +45,9 @@ function toTest(row: Row) {
     maxViolations: row.max_violations,
     snapshotIntervalSeconds: row.snapshot_interval_seconds,
     blockPaste: row.block_paste,
+    aiMarkingEnabled: row.ai_marking_enabled,
+    issueCertificate: row.issue_certificate,
+    certificateTitle: row.certificate_title,
     questionCount: row.question_count === undefined ? undefined : Number(row.question_count),
     attemptCount: row.attempt_count === undefined ? undefined : Number(row.attempt_count),
     createdAt: row.created_at,
@@ -95,8 +98,9 @@ adminTestsRouter.post('/', async (req, res) => {
        duration_minutes, pass_mark_percent, max_attempts, shuffle_questions, shuffle_options,
        show_result_immediately, available_from, available_until,
        random_question_count, negative_marking_enabled, negative_mark_fraction, partial_credit_multiple,
-       access_code, price_kobo, proctoring_level, max_violations, snapshot_interval_seconds, block_paste)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+       access_code, price_kobo, proctoring_level, max_violations, snapshot_interval_seconds, block_paste,
+       ai_marking_enabled, issue_certificate, certificate_title)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
      RETURNING *`,
     [
       req.user!.workspaceId,
@@ -122,6 +126,9 @@ adminTestsRouter.post('/', async (req, res) => {
       body.maxViolations,
       body.snapshotIntervalSeconds,
       body.blockPaste,
+      body.aiMarkingEnabled,
+      body.issueCertificate,
+      body.certificateTitle || null,
     ]
   );
 
@@ -194,6 +201,9 @@ adminTestsRouter.put('/:testId', async (req, res) => {
       'maxViolations',
       'snapshotIntervalSeconds',
       'blockPaste',
+      'aiMarkingEnabled',
+      'issueCertificate',
+      'certificateTitle',
     ];
     const usedLockedField = lockedFields.find((field) => body[field as keyof typeof body] !== undefined);
     if (usedLockedField) {
@@ -224,6 +234,10 @@ adminTestsRouter.put('/:testId', async (req, res) => {
     maxViolations: body.maxViolations ?? existing.max_violations,
     snapshotIntervalSeconds: body.snapshotIntervalSeconds ?? existing.snapshot_interval_seconds,
     blockPaste: body.blockPaste ?? existing.block_paste,
+    aiMarkingEnabled: body.aiMarkingEnabled ?? existing.ai_marking_enabled,
+    issueCertificate: body.issueCertificate ?? existing.issue_certificate,
+    certificateTitle:
+      body.certificateTitle !== undefined ? body.certificateTitle : existing.certificate_title,
     accessCode: body.accessCode !== undefined ? body.accessCode : existing.access_code,
     priceKobo: body.priceKobo !== undefined ? body.priceKobo : Number(existing.price_kobo),
     availableFrom:
@@ -239,8 +253,9 @@ adminTestsRouter.put('/:testId', async (req, res) => {
        random_question_count=$12, negative_marking_enabled=$13, negative_mark_fraction=$14,
        partial_credit_multiple=$15, access_code=$16, price_kobo=$17,
        proctoring_level=$18, max_violations=$19, snapshot_interval_seconds=$20, block_paste=$21,
+       ai_marking_enabled=$22, issue_certificate=$23, certificate_title=$24,
        updated_at=now()
-     WHERE id=$22 AND workspace_id=$23
+     WHERE id=$25 AND workspace_id=$26
      RETURNING *`,
     [
       next.title,
@@ -264,6 +279,9 @@ adminTestsRouter.put('/:testId', async (req, res) => {
       next.maxViolations,
       next.snapshotIntervalSeconds,
       next.blockPaste,
+      next.aiMarkingEnabled,
+      next.issueCertificate,
+      next.certificateTitle,
       testId,
       req.user!.workspaceId,
     ]
@@ -346,6 +364,12 @@ adminTestsRouter.post('/:testId/publish', async (req, res) => {
   }
   if (test.proctoring_level === 'full' && !plan.allowFullProctoring) {
     throw new AppError(402, `Your ${plan.name} plan does not allow full proctoring. Upgrade to use the camera.`);
+  }
+  if (test.ai_marking_enabled && !plan.allowAiMarking) {
+    throw new AppError(402, `Your ${plan.name} plan does not allow AI marking. Upgrade to use it.`);
+  }
+  if (test.issue_certificate && !plan.allowCertificates) {
+    throw new AppError(402, `Your ${plan.name} plan does not allow certificates. Upgrade to use them.`);
   }
 
   for (const question of questionsResult.rows) {

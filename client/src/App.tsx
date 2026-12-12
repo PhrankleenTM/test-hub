@@ -27,6 +27,7 @@ import { BrandingPage } from './pages/admin/BrandingPage';
 import { BillingPage } from './pages/admin/BillingPage';
 import { BillingCallbackPage } from './pages/admin/BillingCallbackPage';
 import { EarningsPage } from './pages/admin/EarningsPage';
+import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
 import { TestInstructionsPage } from './pages/taker/TestInstructionsPage';
 import { TakeTestPage } from './pages/taker/TakeTestPage';
@@ -34,6 +35,8 @@ import { ResultPage } from './pages/taker/ResultPage';
 import { PayForTestPage } from './pages/taker/PayForTestPage';
 import { PaymentCallbackPage } from './pages/taker/PaymentCallbackPage';
 import { CameraCheckPage } from './pages/taker/CameraCheckPage';
+import { TakerProgressPage } from './pages/taker/TakerProgressPage';
+import { VerifyCertificatePage } from './pages/public/VerifyCertificatePage';
 import { ProctoringReviewPage } from './pages/admin/ProctoringReviewPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -51,6 +54,7 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route path="/accept-invite/:token" element={<AcceptInvitePage />} />
+      <Route path="/verify/:certificateNumber" element={<VerifyCertificatePage />} />
       {import.meta.env.DEV && <Route path="/dev/mail" element={<DevMailPage />} />}
 
       <Route element={<ProtectedRoute />}>
@@ -74,6 +78,8 @@ function App() {
           <Route path="/admin/billing/callback" element={<BillingCallbackPage />} />
           <Route path="/admin/earnings" element={<EarningsPage />} />
           <Route path="/admin/attempts/:attemptId/proctoring" element={<ProctoringReviewPage />} />
+          <Route path="/admin/analytics" element={<AnalyticsPage />} />
+          <Route path="/admin/tests/:testId/analytics" element={<AnalyticsPage />} />
         </Route>
       </Route>
 
@@ -82,6 +88,7 @@ function App() {
         <Route path="/taker/tests/:testId" element={<TestInstructionsPage />} />
         <Route path="/taker/attempts/:attemptId" element={<TakeTestPage />} />
         <Route path="/taker/attempts/:attemptId/result" element={<ResultPage />} />
+        <Route path="/taker/progress" element={<TakerProgressPage />} />
         <Route path="/taker/tests/:testId/pay" element={<PayForTestPage />} />
         <Route path="/taker/tests/:testId/camera-check" element={<CameraCheckPage />} />
         <Route path="/taker/payments/callback" element={<PaymentCallbackPage />} />

@@ -12,13 +12,12 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Building
 - Last updated: 2026-12-12
-- Last completed step: Phase 9 proctoring. Basic and full proctoring, violation counting with auto-submit, camera face monitoring, authenticated snapshots, admin review and decisions, snapshot retention.
-- Currently working on: nothing, waiting for approval to start Phase 10
+- Last completed step: Phase 10 analytics, certificates and AI marking. Workspace and per test analytics with charts, taker progress, PDF certificates with public verification, and AI suggested theory marks (needs an Anthropic key).
+- Currently working on: nothing, waiting for approval to start Phase 11
 
 ## 3. Next Steps
 
-1. Approve Phase 10: analytics, certificates and AI marking.
-2. Test the camera and face detection in a real browser with a webcam (cannot be tested here).
+1. Approve Phase 11: polish (loading, error and empty states, mobile, PWA, rate limiting, README, seed data, final walkthrough and both checklists).
 
 ## 4. Tech Stack
 
@@ -80,6 +79,9 @@ CBT/
         payments.routes.ts <- taker payment for a paid test
         webhooks.routes.ts <- signed Paystack webhook
         proctoring.routes.ts <- taker events, snapshots, baseline, admin review
+        analytics.routes.ts <- overview, test stats, taker progress
+        ai.routes.ts    <- AI suggested theory marks
+        certificates.routes.ts <- pdf download and public verify
       services/
         grading.ts      <- pure marking function
         attemptTimer.ts <- seconds left and expiry helpers
@@ -91,6 +93,7 @@ CBT/
         attemptService.ts <- shared submit and marking
         proctoring.ts   <- violation counts and auto-submit
         cloudinary.ts   <- upload signing, signed views, deletion
+        certificates.ts <- certificate creation and pdf
         importParser.ts <- spreadsheet row parsing and validation
       emails/
         verifyEmail.ts  <- verification email html
@@ -123,6 +126,9 @@ CBT/
         billing.api.ts  <- billing, banks, payout and earnings calls
         payments.api.ts <- taker payment calls
         proctoring.api.ts <- events, snapshots and review calls
+        analytics.api.ts <- overview, test stats and progress
+        ai.api.ts       <- AI mark suggestions
+        certificates.api.ts <- verify and download
       context/
         AuthContext.tsx <- who is logged in
       components/
@@ -136,8 +142,9 @@ CBT/
       pages/
         AccountDashboardPage.tsx
         public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage, AcceptInvitePage, DevMailPage
-        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx, BillingPage.tsx, BillingCallbackPage.tsx, EarningsPage.tsx, ProctoringReviewPage.tsx
-        taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx, PayForTestPage.tsx, PaymentCallbackPage.tsx, CameraCheckPage.tsx
+        admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx, BillingPage.tsx, BillingCallbackPage.tsx, EarningsPage.tsx, ProctoringReviewPage.tsx, AnalyticsPage.tsx
+        taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx, PayForTestPage.tsx, PaymentCallbackPage.tsx, CameraCheckPage.tsx, TakerProgressPage.tsx
+        public/ ... includes VerifyCertificatePage
         NotFoundPage.tsx
       types/index.ts    <- shared types
 ```
@@ -172,6 +179,9 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Paid tests and earnings | Done | `payments.routes.ts`, `EarningsPage.tsx`, `PayForTestPage.tsx` |
 | Proctoring (basic and full) | Done | `server/src/routes/proctoring.routes.ts`, `client/src/components/proctor/*` |
 | Proctoring review | Done | `ProctoringReviewPage.tsx` |
+| Analytics | Done | `server/src/routes/analytics.routes.ts`, `client/src/pages/admin/AnalyticsPage.tsx`, `TakerProgressPage.tsx` |
+| Certificates | Done | `server/src/services/certificates.ts`, `client/src/pages/public/VerifyCertificatePage.tsx` |
+| AI assisted marking | Done (needs API key) | `server/src/routes/ai.routes.ts`, `client/src/pages/admin/GradeAttemptPage.tsx` |
 | Payments and plans | Not started | Phase 8 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
@@ -256,6 +266,12 @@ Tables: workspaces, users (global accounts), memberships (account + workspace + 
 | POST | `/api/taker/attempts/:attemptId/baseline` | Done | Save the baseline photo |
 | GET | `/api/admin/attempts/:attemptId/proctoring` | Done | Events, counts and signed snapshot views |
 | PUT | `/api/admin/attempts/:attemptId/proctor-status` | Done | Mark cleared or flagged with a note |
+| GET | `/api/admin/analytics/overview` | Done | Workspace numbers and 30 day attempts |
+| GET | `/api/admin/tests/:testId/analytics` | Done | Score summary, distribution and question stats |
+| GET | `/api/taker/progress` | Done | Taker score history |
+| GET | `/api/taker/attempts/:attemptId/certificate` | Done | Certificate PDF |
+| GET | `/api/public/certificates/:number` | Done | Public certificate check |
+| POST | `/api/admin/answers/:answerId/ai-suggest` | Done | AI suggested marks and feedback |
 
 The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
@@ -303,6 +319,7 @@ App at http://localhost:5173. Build check: `npm run build`.
 
 1. Product name: keep "TestHub" for now? (PRD says it is a placeholder.)
 2. Paystack secret and public keys: needed for live checkout. The webhook and activation were tested locally, but no real payment has been made.
+3. Anthropic API key and model name (`ANTHROPIC_API_KEY`, `AI_MARKING_MODEL`): needed for AI marking suggestions. The endpoint is built and gated, but no live model call was made.
 
 ## 13. Known Issues
 
@@ -310,6 +327,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 - Camera and face detection in the browser still need a real webcam test by the owner. The server side, snapshot upload and signed review were tested.
 
 ## 14. Change Log
+
+### 2026-12-12 Phase 10: analytics, certificates and AI marking
+- What changed: Added workspace and per test analytics with charts, taker progress, certificate creation with a PDF download and a public verification page, and AI suggested marks for theory answers (plan gated and rate limited).
+- Files touched: `server/src/{app.ts, config.ts, routes/{analytics,ai,certificates,results,tests}.routes.ts, services/certificates.ts, utils/validators.ts, sql/schema.sql}`, `client/src/{App.tsx, types/index.ts, api/{analytics,ai,certificates}.api.ts, pages/*, components/{layout,admin}/*}`.
+- Approved by owner: yes
 
 ### 2026-12-12 Phase 9: proctoring
 - What changed: Added basic proctoring (fullscreen, blocked actions, violation counts, auto-submit at the limit) and full proctoring (camera check, baseline photo, MediaPipe face checks, authenticated snapshots). Added the admin review page with decisions, a proctoring column in results, and snapshot retention. The shared submit logic moved to a service.
