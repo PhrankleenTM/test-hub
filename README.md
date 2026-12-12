@@ -33,12 +33,15 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
 JWT_SECRET=a-long-random-string
 CLIENT_URL=http://localhost:5173
 NODE_ENV=development
-RESEND_API_KEY=
 EMAIL_FROM="TestHub <no-reply@yourdomain.com>"
 APP_URL=http://localhost:5173
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
 ```
 
-Without a `RESEND_API_KEY`, emails are logged to the server console instead of being sent.
+Every email is saved and readable in the development inbox at http://localhost:5173/dev/mail. If `SMTP_HOST` is set, it is also sent through that mail server.
 
 Run it:
 

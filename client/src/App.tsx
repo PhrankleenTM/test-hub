@@ -12,6 +12,7 @@ import { VerifyEmailPage } from './pages/public/VerifyEmailPage';
 import { ForgotPasswordPage } from './pages/public/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
 import { AcceptInvitePage } from './pages/public/AcceptInvitePage';
+import { DevMailPage } from './pages/public/DevMailPage';
 import { AccountDashboardPage } from './pages/AccountDashboardPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { TestEditorPage } from './pages/admin/TestEditorPage';
@@ -43,6 +44,7 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route path="/accept-invite/:token" element={<AcceptInvitePage />} />
+      {import.meta.env.DEV && <Route path="/dev/mail" element={<DevMailPage />} />}
 
       <Route element={<ProtectedRoute />}>
         <Route path="/account" element={<AccountDashboardPage />} />

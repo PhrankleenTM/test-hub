@@ -291,3 +291,13 @@ INSERT INTO plans (code, name, price_monthly_kobo, yearly_discount_percent, max_
   ('free', 'Free', 0, 0, 3, 30, 1, false, false, false, false),
   ('pro', 'Pro', 1500000, 15, 25, 500, 5, true, true, true, true),
   ('business', 'Business', 5000000, 20, NULL, 5000, NULL, true, true, true, true);
+
+-- Outgoing mail for the built in dev inbox
+CREATE TABLE IF NOT EXISTS mail_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  recipient TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  html TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_mail_messages_created ON mail_messages(created_at DESC);

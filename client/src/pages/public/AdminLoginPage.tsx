@@ -43,6 +43,14 @@ export function AdminLoginPage() {
           <Link className="font-medium text-primary hover:underline" to="/admin/signup">
             Create a workspace
           </Link>
+          {import.meta.env.DEV && (
+            <>
+              {' . '}
+              <Link className="text-slate-400 hover:underline" to="/dev/mail">
+                Dev inbox
+              </Link>
+            </>
+          )}
         </>
       }
     >

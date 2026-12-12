@@ -33,7 +33,7 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 | DB access | `pg` with plain SQL | No ORM |
 | Auth | JWT in httpOnly cookie + bcryptjs | |
 | Validation | Zod | |
-| Email | Resend | |
+| Email | Our own mail provider | Local inbox in the database, SMTP when configured |
 | Payments | Paystack (NGN) | |
 | File storage | Cloudinary | |
 | Charts | Recharts | |
@@ -73,12 +73,14 @@ CBT/
         bank.routes.ts  <- question bank and copies
         import.routes.ts <- template, preview and confirm
         uploads.routes.ts <- signed Cloudinary uploads
+        dev-mail.routes.ts <- development inbox (not in production)
         team.routes.ts  <- team, invitations and accepting an invite
         workspace.routes.ts <- public lookup and owner branding
       services/
         grading.ts      <- pure marking function
         attemptTimer.ts <- seconds left and expiry helpers
-        email.ts        <- Resend wrapper that never throws
+        email.ts        <- local inbox plus optional SMTP
+        smtp.ts         <- small SMTP client, no extra library
         importParser.ts <- spreadsheet row parsing and validation
       emails/
         verifyEmail.ts  <- verification email html
@@ -104,6 +106,7 @@ CBT/
         bank.api.ts     <- bank, copy and save calls
         import.api.ts   <- template, preview and confirm
         uploads.api.ts  <- signed upload call
+        devMail.api.ts  <- dev inbox calls
         team.api.ts     <- team and invite calls
       context/
         AuthContext.tsx <- who is logged in
@@ -116,7 +119,7 @@ CBT/
       utils/formatTime.ts, csv.ts, tokens.ts, sessionHome.ts
       pages/
         AccountDashboardPage.tsx
-        public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage, AcceptInvitePage
+        public/ LandingPage, AdminSignupPage, AdminLoginPage, WorkspaceHomePage, TakerSignupPage, TakerLoginPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage, AcceptInvitePage, DevMailPage
         admin/AdminDashboardPage.tsx, TestEditorPage.tsx, QuestionEditorPage.tsx, TestResultsPage.tsx, GradeAttemptPage.tsx, TakersListPage.tsx, QuestionBankPage.tsx, ImportQuestionsPage.tsx, TeamPage.tsx, BrandingPage.tsx
         taker/TakerDashboardPage.tsx, TestInstructionsPage.tsx, TakeTestPage.tsx, ResultPage.tsx
         NotFoundPage.tsx
@@ -146,6 +149,7 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Takers list | Done | `TakersListPage.tsx` |
 | Taker result review | Done | `ResultPage.tsx` |
 | Email verification and reset | Done | `server/src/routes/email-auth.routes.ts`, `client/src/pages/public/VerifyEmailPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` |
+| Own mail provider and dev inbox | Done | `server/src/services/{email,smtp}.ts`, `server/src/routes/dev-mail.routes.ts`, `client/src/pages/public/DevMailPage.tsx` |
 | Question power features | Done | `QuestionForm.tsx`, `QuestionBankPage.tsx`, `ImportQuestionsPage.tsx`, `server/src/services/importParser.ts` |
 | Team, access codes, branding | Done | `server/src/routes/team.routes.ts`, `client/src/pages/admin/TeamPage.tsx`, `BrandingPage.tsx` |
 | Payments and plans | Not started | Phase 8 |
@@ -209,6 +213,8 @@ Tables: workspaces, users (global accounts), memberships (account + workspace + 
 | POST | `/api/admin/import/preview` | Done | Parse a file, report errors, save nothing |
 | POST | `/api/admin/import/confirm` | Done | Import valid rows into a test or the bank |
 | POST | `/api/uploads/sign` | Done | Signed Cloudinary upload (needs credentials) |
+| GET | `/api/dev/mail` | Done | Recent mail in development only |
+| GET | `/api/dev/mail/:id` | Done | One mail with its html, development only |
 | GET | `/api/admin/team` | Done | Members and pending invitations |
 | POST | `/api/admin/team/invite` | Done | Owner invites an admin |
 | DELETE | `/api/admin/team/invitations/:id` | Done | Owner revokes an invitation |
@@ -220,7 +226,7 @@ The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
 ## 9. Environment Variables
 
-Planned names only (from the PRD): `PORT`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`, `PLATFORM_COMMISSION_PERCENT`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SNAPSHOT_RETENTION_DAYS`, `ANTHROPIC_API_KEY`, `AI_MARKING_MODEL`, `VITE_API_URL`, `VITE_CLOUDINARY_CLOUD_NAME`.
+Planned names only (from the PRD): `PORT`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV`, `EMAIL_FROM`, `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`, `PLATFORM_COMMISSION_PERCENT`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SNAPSHOT_RETENTION_DAYS`, `ANTHROPIC_API_KEY`, `AI_MARKING_MODEL`, `VITE_API_URL`, `VITE_CLOUDINARY_CLOUD_NAME`.
 
 ## 10. How to Run
 
@@ -261,14 +267,19 @@ App at http://localhost:5173. Build check: `npm run build`.
 ## 12. Open Questions
 
 1. Product name: keep "TestHub" for now? (PRD says it is a placeholder.)
-2. Resend API key: needed in `server/.env` before real emails can be sent. Without it emails are only logged.
-3. Cloudinary cloud name, API key and secret: needed in `server/.env` before image uploads work. Without them the upload button returns a clear error.
+2. Cloudinary cloud name, API key and secret: the owner said they will provide them. Until then the upload endpoint returns a clear error.
+3. SMTP host, port, user and password: optional. Without them mail stays in the local dev inbox.
 
 ## 13. Known Issues
 
 - Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 
 ## 14. Change Log
+
+### 2026-12-12 Own mail provider instead of Resend
+- What changed: Removed Resend completely. Added our own mail provider: every email is saved in the `mail_messages` table and readable in a development inbox page, and a small built in SMTP client sends them when SMTP settings exist. Added `/dev/mail` and its API.
+- Files touched: `server/src/{config.ts, app.ts, services/{email,smtp}.ts, routes/dev-mail.routes.ts}`, `server/sql/schema.sql`, `server/.env.example`, `client/src/{App.tsx, api/devMail.api.ts, pages/public/{DevMailPage,AdminLoginPage,VerifyEmailPage}.tsx}`.
+- Approved by owner: yes
 
 ### 2026-12-12 Multi-workspace accounts
 - What changed: Replaced one-workspace users with global accounts plus memberships. Added the account dashboard (profile photo, name, workspaces, plans, activity, password), a workspace switcher, an admin sidebar layout, a global login, and server endpoints to create or switch workspaces. Taker signup with an existing email now logs in and joins. Existing accounts and workspaces were migrated.
