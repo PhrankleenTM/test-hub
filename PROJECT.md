@@ -267,7 +267,7 @@ App at http://localhost:5173. Build check: `npm run build`.
 ## 12. Open Questions
 
 1. Product name: keep "TestHub" for now? (PRD says it is a placeholder.)
-2. Cloudinary cloud name, API key and secret: the owner said they will provide them. Until then the upload endpoint returns a clear error.
+2. Cloudinary credentials are in `server/.env`, but the API key is restricted: Cloudinary rejects uploads with "Request forbidden due to missing permissions (actions=[\"create\"])". The key needs upload permission in the Cloudinary console, or a different key.
 3. SMTP host, port, user and password: optional. Without them mail stays in the local dev inbox.
 
 ## 13. Known Issues
