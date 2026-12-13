@@ -1,6 +1,9 @@
 // result routes for takers and admins
 import { Router } from 'express';
 import { query } from '../db';
+import { config } from '../config';
+import { sendEmail } from '../services/email';
+import { resultReleasedTemplate } from '../emails/resultReleased';
 import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
@@ -68,7 +71,7 @@ resultsRouter.get('/attempts/:attemptId/result', async (req, res) => {
 
   const questionIds = attempt.question_order as string[];
   const questionsResult = await query(
-    `SELECT q.id, q.type, q.question_text, q.marks, q.explanation,
+    `SELECT q.id, q.type, q.question_text, q.marks, q.explanation, q.image_url,
        ans.selected_option_ids, ans.text_answer, ans.awarded_marks, ans.grader_feedback
      FROM questions q
      LEFT JOIN answers ans ON ans.question_id = q.id AND ans.attempt_id = $1
@@ -76,7 +79,7 @@ resultsRouter.get('/attempts/:attemptId/result', async (req, res) => {
     [attemptId, questionIds]
   );
   const optionsResult = await query(
-    'SELECT id, question_id, option_text, is_correct FROM options WHERE question_id = ANY($1::uuid[]) ORDER BY position',
+    'SELECT id, question_id, option_text, is_correct, image_url FROM options WHERE question_id = ANY($1::uuid[]) ORDER BY position',
     [questionIds]
   );
 
@@ -101,6 +104,7 @@ resultsRouter.get('/attempts/:attemptId/result', async (req, res) => {
                 .map((option) => option.option_text),
         correctAnswer: options.filter((option) => option.is_correct).map((option) => option.option_text),
         explanation: question!.explanation,
+        imageUrl: question!.image_url,
         awardedMarks: question!.awarded_marks === null ? null : Number(question!.awarded_marks),
         feedback: question!.grader_feedback,
       };
@@ -206,6 +210,27 @@ adminResultsRouter.post('/tests/:testId/release-results', async (req, res) => {
     await ensureCertificate(row.id);
   }
 
+  // tell takers their result is ready
+  const takers = await query(
+    `SELECT DISTINCT ON (u.id) a.id AS attempt_id, u.full_name, u.email, t.title
+     FROM attempts a
+     JOIN users u ON u.id = a.user_id
+     JOIN tests t ON t.id = a.test_id
+     WHERE a.test_id = $1 AND a.status IN ('submitted', 'graded')
+     ORDER BY u.id, a.submitted_at DESC NULLS LAST`,
+    [testId]
+  );
+  for (const taker of takers.rows) {
+    const email = resultReleasedTemplate(
+      taker.full_name,
+      taker.title,
+      `${config.appUrl}/taker/attempts/${taker.attempt_id}/result`
+    );
+    sendEmail(taker.email, email.subject, email.html).catch((error) =>
+      console.error('Result email failed:', error)
+    );
+  }
+
   res.json(result.rows[0]);
 });
 
@@ -229,7 +254,7 @@ adminResultsRouter.get('/attempts/:attemptId', async (req, res) => {
 
   const questionIds = attempt.question_order as string[];
   const questionsResult = await query(
-    `SELECT q.id, q.type, q.question_text, q.marks, q.model_answer, q.explanation,
+    `SELECT q.id, q.type, q.question_text, q.marks, q.model_answer, q.explanation, q.image_url,
        ans.id AS answer_id, ans.selected_option_ids, ans.text_answer, ans.awarded_marks, ans.grader_feedback
      FROM questions q
      LEFT JOIN answers ans ON ans.question_id = q.id AND ans.attempt_id = $1
@@ -237,7 +262,7 @@ adminResultsRouter.get('/attempts/:attemptId', async (req, res) => {
     [attemptId, questionIds]
   );
   const optionsResult = await query(
-    'SELECT id, question_id, option_text, is_correct, position FROM options WHERE question_id = ANY($1::uuid[]) ORDER BY position',
+    'SELECT id, question_id, option_text, is_correct, image_url, position FROM options WHERE question_id = ANY($1::uuid[]) ORDER BY position',
     [questionIds]
   );
 
@@ -254,6 +279,7 @@ adminResultsRouter.get('/attempts/:attemptId', async (req, res) => {
       marks: Number(question!.marks),
       modelAnswer: question!.model_answer,
       explanation: question!.explanation,
+      imageUrl: question!.image_url,
       selectedOptionIds: question!.selected_option_ids ?? [],
       textAnswer: question!.text_answer,
       awardedMarks: question!.awarded_marks === null ? null : Number(question!.awarded_marks),
@@ -264,6 +290,7 @@ adminResultsRouter.get('/attempts/:attemptId', async (req, res) => {
           id: option.id,
           optionText: option.option_text,
           isCorrect: option.is_correct,
+          imageUrl: option.image_url,
           position: option.position,
         })),
     }));

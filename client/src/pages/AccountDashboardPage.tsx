@@ -25,7 +25,8 @@ const statusLabels: Record<string, string> = {
 };
 
 export function AccountDashboardPage() {
-  const { user, memberships, workspace, setSession, switchWorkspace, refresh, logout } = useAuth();
+  const { user, memberships, workspace, setSession, switchWorkspace, refresh, logout, paymentsEnabled } =
+    useAuth();
   const navigate = useNavigate();
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [fullName, setFullName] = useState(user?.fullName ?? '');
@@ -219,7 +220,11 @@ export function AccountDashboardPage() {
                     </div>
 
                     <div className="mt-4 flex items-center justify-between">
-                      <Badge tone="slate">{membership.workspace.plan ?? 'free'} plan</Badge>
+                      {paymentsEnabled ? (
+                        <Badge tone="slate">{membership.workspace.plan ?? 'free'} plan</Badge>
+                      ) : (
+                        <span />
+                      )}
                       <Button
                         variant="secondary"
                         disabled={busy === membership.workspace.id}
@@ -285,20 +290,22 @@ export function AccountDashboardPage() {
           </div>
 
           <div className="space-y-6">
-            <Card>
-              <h2 className="text-lg font-semibold">Plans</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Each workspace has its own plan and limits.
-              </p>
-              <ul className="mt-3 space-y-2 text-sm">
-                {memberships.map((membership) => (
-                  <li key={membership.workspace.id} className="flex items-center justify-between gap-2">
-                    <span className="truncate text-slate-700">{membership.workspace.name}</span>
-                    <Badge tone="slate">{membership.workspace.plan ?? 'free'}</Badge>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            {paymentsEnabled && (
+              <Card>
+                <h2 className="text-lg font-semibold">Plans</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Each workspace has its own plan and limits.
+                </p>
+                <ul className="mt-3 space-y-2 text-sm">
+                  {memberships.map((membership) => (
+                    <li key={membership.workspace.id} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-slate-700">{membership.workspace.name}</span>
+                      <Badge tone="slate">{membership.workspace.plan ?? 'free'}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
 
             <Card>
               <h2 className="text-lg font-semibold">Change password</h2>

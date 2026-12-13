@@ -179,6 +179,13 @@ export function GradeAttemptPage() {
               </p>
             </div>
             <p className="mt-2 whitespace-pre-wrap font-medium text-slate-900">{question.questionText}</p>
+            {question.imageUrl && (
+              <img
+                src={question.imageUrl}
+                alt="Question illustration"
+                className="mt-3 max-h-48 rounded-xl border border-slate-200 object-contain"
+              />
+            )}
 
             {question.type === 'theory' ? (
               <div className="mt-4 space-y-4">
@@ -248,6 +255,13 @@ export function GradeAttemptPage() {
                   return (
                     <li key={option.id} className={`rounded-lg border px-3 py-2 ${tone}`}>
                       {option.optionText}
+                      {option.imageUrl && (
+                        <img
+                          src={option.imageUrl}
+                          alt=""
+                          className="mt-1 max-h-24 rounded-lg border border-slate-200 object-contain"
+                        />
+                      )}
                       {option.isCorrect && <span className="ml-2 text-xs">(correct)</span>}
                       {selected && <span className="ml-2 text-xs">(chosen)</span>}
                     </li>

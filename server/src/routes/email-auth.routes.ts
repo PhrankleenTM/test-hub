@@ -9,6 +9,7 @@ import { sendEmail } from '../services/email';
 import { createCode, createToken, hashToken } from '../utils/tokens';
 import { verifyEmailTemplate } from '../emails/verifyEmail';
 import { resetPasswordTemplate } from '../emails/resetPassword';
+import { welcomeTemplate } from '../emails/welcome';
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -65,6 +66,15 @@ emailAuthRouter.post('/verify-email', requireAuth, async (req, res) => {
 
   await query('UPDATE users SET email_verified = true WHERE id = $1', [userId]);
   await query('UPDATE email_tokens SET used_at = now() WHERE id = $1', [tokenResult.rows[0].id]);
+
+  // welcome once the email is confirmed
+  const user = await query('SELECT full_name, email FROM users WHERE id = $1', [userId]);
+  if (user.rows[0]) {
+    const welcome = welcomeTemplate(user.rows[0].full_name, `${config.appUrl}/account`);
+    sendEmail(user.rows[0].email, welcome.subject, welcome.html).catch((error) =>
+      console.error('Welcome email failed:', error)
+    );
+  }
 
   res.json({ verified: true });
 });

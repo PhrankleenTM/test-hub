@@ -1,5 +1,6 @@
 // taker routes for tests and attempts
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { pool, query } from '../db';
 import { config } from '../config';
 import { requireAuth } from '../middleware/requireAuth';
@@ -21,6 +22,16 @@ import {
 export const attemptsRouter = Router();
 
 attemptsRouter.use(requireAuth, requireRole('test_taker'));
+
+// slows down access code guessing
+const startLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user!.userId,
+  message: { error: 'Too many attempts, wait a few minutes' },
+});
 
 type Row = Record<string, unknown>;
 
@@ -145,7 +156,7 @@ attemptsRouter.get('/tests/:testId', async (req, res) => {
 });
 
 // start or resume an attempt
-attemptsRouter.post('/tests/:testId/start', async (req, res) => {
+attemptsRouter.post('/tests/:testId/start', startLimiter, async (req, res) => {
   const testId = validate(idSchema, req.params.testId);
   const body = validate(startAttemptSchema, req.body ?? {});
 

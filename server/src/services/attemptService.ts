@@ -1,6 +1,9 @@
 // shared attempt actions
 import { pool } from '../db';
+import { config } from '../config';
 import { markQuestion } from './grading';
+import { sendEmail } from './email';
+import { attemptToGradeTemplate } from '../emails/attemptToGrade';
 import { AppError } from '../middleware/errorHandler';
 
 type FinishResult = {
@@ -97,6 +100,10 @@ export async function finishAttempt(attemptId: string): Promise<FinishResult> {
 
     await client.query('COMMIT');
 
+    if (status === 'submitted') {
+      notifyGradeNeeded(attemptId).catch((error) => console.error('Grade email failed:', error));
+    }
+
     return {
       status,
       objectiveScore,
@@ -110,4 +117,28 @@ export async function finishAttempt(attemptId: string): Promise<FinishResult> {
   } finally {
     client.release();
   }
+}
+
+// emails the test creator when theory needs marking
+async function notifyGradeNeeded(attemptId: string) {
+  const result = await pool.query(
+    `SELECT t.title, taker.full_name AS taker_name, creator.email AS creator_email,
+       creator.full_name AS creator_name
+     FROM attempts a
+     JOIN tests t ON t.id = a.test_id
+     JOIN users taker ON taker.id = a.user_id
+     JOIN users creator ON creator.id = t.created_by
+     WHERE a.id = $1`,
+    [attemptId]
+  );
+  const row = result.rows[0];
+  if (!row) return;
+
+  const email = attemptToGradeTemplate(
+    row.creator_name,
+    row.taker_name,
+    row.title,
+    `${config.appUrl}/admin/attempts/${attemptId}`
+  );
+  await sendEmail(row.creator_email, email.subject, email.html);
 }

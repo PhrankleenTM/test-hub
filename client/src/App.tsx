@@ -18,6 +18,7 @@ import { AccountDashboardPage } from './pages/AccountDashboardPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { TestEditorPage } from './pages/admin/TestEditorPage';
 import { QuestionEditorPage } from './pages/admin/QuestionEditorPage';
+import { PreviewTestPage } from './pages/admin/PreviewTestPage';
 import { TestResultsPage } from './pages/admin/TestResultsPage';
 import { GradeAttemptPage } from './pages/admin/GradeAttemptPage';
 import { TakersListPage } from './pages/admin/TakersListPage';
@@ -37,6 +38,7 @@ import { CameraCheckPage } from './pages/taker/CameraCheckPage';
 import { VerifyCertificatePage } from './pages/public/VerifyCertificatePage';
 import { ProctoringReviewPage } from './pages/admin/ProctoringReviewPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { useAuth } from './context/AuthContext';
 
 // heavy pages load only when opened
 const AnalyticsPage = lazy(() =>
@@ -50,6 +52,8 @@ const TakerProgressPage = lazy(() =>
 );
 
 function App() {
+  const { paymentsEnabled } = useAuth();
+
   return (
     <Suspense fallback={<div className="p-8 text-center text-slate-500">Loading...</div>}>
       <Routes>
@@ -75,6 +79,7 @@ function App() {
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/admin/tests/:testId" element={<TestEditorPage />} />
+          <Route path="/admin/tests/:testId/preview" element={<PreviewTestPage />} />
           <Route path="/admin/tests/:testId/questions/new" element={<QuestionEditorPage />} />
           <Route path="/admin/questions/:questionId/edit" element={<QuestionEditorPage />} />
           <Route path="/admin/tests/:testId/results" element={<TestResultsPage />} />
@@ -84,9 +89,11 @@ function App() {
           <Route path="/admin/tests/:testId/import" element={<ImportQuestionsPage />} />
           <Route path="/admin/team" element={<TeamPage />} />
           <Route path="/admin/branding" element={<BrandingPage />} />
-          <Route path="/admin/billing" element={<BillingPage />} />
-          <Route path="/admin/billing/callback" element={<BillingCallbackPage />} />
-          <Route path="/admin/earnings" element={<EarningsPage />} />
+          {paymentsEnabled && <Route path="/admin/billing" element={<BillingPage />} />}
+          {paymentsEnabled && (
+            <Route path="/admin/billing/callback" element={<BillingCallbackPage />} />
+          )}
+          {paymentsEnabled && <Route path="/admin/earnings" element={<EarningsPage />} />}
           <Route path="/admin/attempts/:attemptId/proctoring" element={<ProctoringReviewPage />} />
           <Route path="/admin/analytics" element={<AnalyticsPage />} />
           <Route path="/admin/tests/:testId/analytics" element={<AnalyticsPage />} />
@@ -99,9 +106,11 @@ function App() {
         <Route path="/taker/attempts/:attemptId" element={<TakeTestPage />} />
         <Route path="/taker/attempts/:attemptId/result" element={<ResultPage />} />
         <Route path="/taker/progress" element={<TakerProgressPage />} />
-        <Route path="/taker/tests/:testId/pay" element={<PayForTestPage />} />
         <Route path="/taker/tests/:testId/camera-check" element={<CameraCheckPage />} />
-        <Route path="/taker/payments/callback" element={<PaymentCallbackPage />} />
+        {paymentsEnabled && <Route path="/taker/tests/:testId/pay" element={<PayForTestPage />} />}
+        {paymentsEnabled && (
+          <Route path="/taker/payments/callback" element={<PaymentCallbackPage />} />
+        )}
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

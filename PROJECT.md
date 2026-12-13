@@ -12,14 +12,14 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 - Stage: Live-ish demo (payments off)
 - Last updated: 2026-12-13
-- Last completed step: Payments switched off for the demo with one flag, `PAYMENTS_ENABLED`. All workspaces get unlimited demo features and priced tests do not ask for money.
-- Currently working on: nothing, waiting for the owner checks.
+- Last completed step: Closing the MVP gaps. Notification emails (welcome, grade request, result released, payment receipt), admin test preview, workspace deletion, access-code rate limiting and question images in the review and grading pages. Payments stay off behind one flag.
+- Currently working on: nothing. The MVP is complete, waiting for the owner checks.
 
 ## 3. Next Steps
 
 1. Owner checks in `CHECKLIST.md`: webcam proctoring, phone layout, PWA install, CSV in Excel, and a live AI suggestion with a key.
 2. When payments are needed, set `PAYMENTS_ENABLED=true` and add the Paystack keys. No code changes needed.
-3. Optional improvements later: lazy load heavy pages to shrink the bundle, workspace deletion, more UI polish.
+3. Optional improvements later: further bundle splitting and more UI polish.
 
 ## 4. Tech Stack
 
@@ -185,6 +185,9 @@ Full list lives in the PRD (Sections 6 and 13A). Nothing built yet.
 | Certificates | Done | `server/src/services/certificates.ts`, `client/src/pages/public/VerifyCertificatePage.tsx` |
 | AI assisted marking | Done (needs API key) | `server/src/routes/ai.routes.ts`, `client/src/pages/admin/GradeAttemptPage.tsx` |
 | PWA, rate limiting, error boundary | Done | `client/public/{manifest.webmanifest,sw.js}`, `server/src/app.ts`, `ErrorBoundary.tsx` |
+| Notification emails | Done | `server/src/emails/*`, `server/src/services/attemptService.ts` |
+| Admin test preview | Done | `client/src/pages/admin/PreviewTestPage.tsx` |
+| Workspace deletion | Done | `server/src/routes/workspace.routes.ts`, `BrandingPage.tsx` |
 | Payments and plans | Not started | Phase 8 |
 | Extended features (email, payments, proctoring and more) | Not started | Phases 5 to 10 |
 
@@ -254,6 +257,7 @@ Tables: workspaces, users (global accounts), memberships (account + workspace + 
 | DELETE | `/api/admin/team/members/:userId` | Done | Owner removes an invited admin |
 | POST | `/api/auth/accept-invite` | Done | Accept an invitation and log in |
 | PUT | `/api/admin/workspace/branding` | Done | Owner updates logo, colour, message, contact |
+| DELETE | `/api/admin/workspace` | Done | Owner deletes the workspace and its data |
 | GET | `/api/billing` | Done | Plan, usage, plans and payout info |
 | POST | `/api/billing/checkout` | Done | Start a plan checkout |
 | GET | `/api/billing/verify` | Done | Verify and activate a plan payment |
@@ -327,10 +331,14 @@ App at http://localhost:5173. Build check: `npm run build`.
 
 ## 13. Known Issues
 
-- Deleting a workspace fails if any answer has `graded_by` set, because `answers.graded_by` has no ON DELETE rule. To be handled when workspace deletion is built (Phase 7).
 - Camera and face detection in the browser still need a real webcam test by the owner. The server side, snapshot upload and signed review were tested.
 
 ## 14. Change Log
+
+### 2026-12-13 Closing the MVP gaps
+- What changed: Added the missing notification emails, the admin test preview, workspace deletion (with the foreign key handled), access-code rate limiting, and question and option images in the taker review and admin grading pages. Payment screens and routes are now hidden entirely when `PAYMENTS_ENABLED` is false.
+- Files touched: `server/src/{routes/{attempts,results,workspace}.routes.ts, services/{attemptService,subscriptions}.ts, emails/{welcome,resultReleased,attemptToGrade,paymentReceipt}.ts}`, `client/src/{App.tsx, types/index.ts, api/auth.api.ts, pages/{admin/{PreviewTestPage,BrandingPage,GradeAttemptPage},taker/ResultPage,AccountDashboardPage}}`.
+- Approved by owner: yes
 
 ### 2026-12-13 Full visual pass on taker screens
 - What changed: Redesigned the test-taking screen (progress bar, timer pill, lettered options, larger question text, clearer actions), the instructions page (gradient header, meta tiles, badges) and the taker test cards. Added scroll padding for sticky headers and kept keyboard focus visible.

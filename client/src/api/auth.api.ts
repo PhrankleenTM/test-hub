@@ -89,6 +89,10 @@ export function updateBranding(input: {
   });
 }
 
+export function deleteWorkspace() {
+  return api<{ deleted: boolean }>('/admin/workspace', { method: 'DELETE' });
+}
+
 export function switchWorkspace(workspaceId: string) {
   return api<{ workspace: Workspace; role: string }>('/auth/switch-workspace', {
     method: 'POST',

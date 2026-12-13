@@ -105,6 +105,9 @@ export function TestEditorPage() {
           <Button variant="secondary" onClick={() => navigate(`/admin/tests/${test.id}/results`)}>
             Results
           </Button>
+          <Button variant="secondary" onClick={() => navigate(`/admin/tests/${test.id}/preview`)}>
+            Preview
+          </Button>
           {test.status === 'draft' && (
             <Button variant="secondary" onClick={() => navigate(`/admin/tests/${test.id}/import`)}>
               Import questions

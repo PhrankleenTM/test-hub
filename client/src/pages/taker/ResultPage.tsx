@@ -136,6 +136,14 @@ export function ResultPage() {
                     </div>
                     <p className="mt-2 whitespace-pre-wrap font-medium text-slate-900">{item.questionText}</p>
 
+                    {item.imageUrl && (
+                      <img
+                        src={item.imageUrl}
+                        alt="Question illustration"
+                        className="mt-3 max-h-48 rounded-xl border border-slate-200 object-contain"
+                      />
+                    )}
+
                     <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                       <div className="rounded-xl bg-slate-50 p-3">
                         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Your answer</p>

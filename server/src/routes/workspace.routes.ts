@@ -1,6 +1,6 @@
 // public workspace lookup and owner branding
 import { Router } from 'express';
-import { query } from '../db';
+import { pool, query } from '../db';
 import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
@@ -70,4 +70,37 @@ adminWorkspaceRouter.put('/branding', async (req, res) => {
     welcomeMessage: row.welcome_message,
     contactEmail: row.contact_email,
   });
+});
+
+// owner deletes the workspace and all its data
+adminWorkspaceRouter.delete('/', async (req, res) => {
+  const workspaceId = req.user!.workspaceId;
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `UPDATE answers SET graded_by = NULL
+       WHERE attempt_id IN (
+         SELECT a.id FROM attempts a JOIN tests t ON t.id = a.test_id WHERE t.workspace_id = $1
+       )`,
+      [workspaceId]
+    );
+    await client.query('DELETE FROM tests WHERE workspace_id = $1', [workspaceId]);
+    await client.query('DELETE FROM bank_questions WHERE workspace_id = $1', [workspaceId]);
+    await client.query('DELETE FROM payments WHERE workspace_id = $1', [workspaceId]);
+    await client.query('DELETE FROM invitations WHERE workspace_id = $1', [workspaceId]);
+    await client.query('DELETE FROM subscriptions WHERE workspace_id = $1', [workspaceId]);
+    await client.query('DELETE FROM memberships WHERE workspace_id = $1', [workspaceId]);
+    await client.query('DELETE FROM workspaces WHERE id = $1', [workspaceId]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  res.clearCookie('token');
+  res.json({ deleted: true });
 });

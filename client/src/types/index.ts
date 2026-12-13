@@ -278,6 +278,7 @@ export type ReviewItem = {
   myAnswer: string[] | string | null;
   correctAnswer: string[];
   explanation: string | null;
+  imageUrl: string | null;
   awardedMarks: number | null;
   feedback: string | null;
 };
@@ -323,11 +324,18 @@ export type GradingQuestion = {
   marks: number;
   modelAnswer: string | null;
   explanation: string | null;
+  imageUrl: string | null;
   selectedOptionIds: string[];
   textAnswer: string | null;
   awardedMarks: number | null;
   feedback: string | null;
-  options: { id: string; optionText: string; isCorrect: boolean; position: number }[];
+  options: {
+    id: string;
+    optionText: string;
+    isCorrect: boolean;
+    imageUrl: string | null;
+    position: number;
+  }[];
 };
 
 export type GradingAttempt = {

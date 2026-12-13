@@ -1,15 +1,17 @@
 // workspace look and feel
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { ImageUpload } from '../../components/ui/ImageUpload';
 import { Input } from '../../components/ui/Input';
 import { useAuth } from '../../context/AuthContext';
-import { updateBranding } from '../../api/auth.api';
+import { deleteWorkspace, updateBranding } from '../../api/auth.api';
 
 export function BrandingPage() {
-  const { workspace, refresh } = useAuth();
+  const { workspace, refresh, logout } = useAuth();
+  const navigate = useNavigate();
   const [logoUrl, setLogoUrl] = useState<string | null>(workspace?.logoUrl ?? null);
   const [primaryColor, setPrimaryColor] = useState(workspace?.primaryColor ?? '#1d4ed8');
   const [welcomeMessage, setWelcomeMessage] = useState(workspace?.welcomeMessage ?? '');
@@ -17,6 +19,9 @@ export function BrandingPage() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -41,6 +46,19 @@ export function BrandingPage() {
       setError(err instanceof Error ? err.message : 'Could not save the branding');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteWorkspace();
+      await logout();
+      navigate('/');
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete the workspace');
+      setDeleting(false);
     }
   }
 
@@ -130,6 +148,33 @@ export function BrandingPage() {
             </div>
           </Card>
         </div>
+
+        <Card className="mt-6 border-red-200">
+          <h2 className="font-semibold text-red-700">Danger zone</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Deleting this workspace removes its tests, results, members and settings. This cannot
+            be undone.
+          </p>
+          <label className="mt-4 block max-w-sm">
+            <span className="mb-1 block text-sm text-slate-600">
+              Type <strong>{workspace?.name}</strong> to confirm
+            </span>
+            <input
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              value={confirmText}
+              onChange={(event) => setConfirmText(event.target.value)}
+            />
+          </label>
+          {deleteError && <div className="mt-3"><ErrorMessage message={deleteError} /></div>}
+          <Button
+            variant="danger"
+            className="mt-4"
+            disabled={deleting || !workspace || confirmText !== workspace.name}
+            onClick={handleDelete}
+          >
+            {deleting ? 'Deleting...' : 'Delete workspace permanently'}
+          </Button>
+        </Card>
       </main>
     </div>
   );

@@ -1,5 +1,7 @@
 // applies successful payments to plans
 import { pool } from '../db';
+import { sendEmail } from './email';
+import { paymentReceiptTemplate } from '../emails/paymentReceipt';
 
 type ApplyResult = {
   applied: boolean;
@@ -76,6 +78,9 @@ export async function applySuccessfulPayment(
     }
 
     await client.query('COMMIT');
+
+    sendReceipt(payment).catch((error) => console.error('Receipt email failed:', error));
+
     return { applied: true, kind: payment.kind, planCode: payment.plan_code };
   } catch (error) {
     await client.query('ROLLBACK');
@@ -83,4 +88,23 @@ export async function applySuccessfulPayment(
   } finally {
     client.release();
   }
+}
+
+// emails a receipt for a successful payment
+async function sendReceipt(payment: Record<string, unknown>) {
+  const user = await pool.query('SELECT full_name, email FROM users WHERE id = $1', [
+    payment.user_id,
+  ]);
+  const row = user.rows[0];
+  if (!row) return;
+
+  const description =
+    payment.kind === 'subscription' ? `Subscription (${payment.plan_code})` : 'Test payment';
+  const email = paymentReceiptTemplate(
+    row.full_name,
+    description,
+    Number(payment.amount_kobo),
+    String(payment.reference)
+  );
+  await sendEmail(row.email, email.subject, email.html);
 }
