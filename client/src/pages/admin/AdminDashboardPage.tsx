@@ -90,9 +90,9 @@ export function AdminDashboardPage() {
       <main className="mx-auto max-w-6xl px-6 py-8">
         <VerifyBanner />
 
-        <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-900 p-8 text-white shadow-xl shadow-blue-900/20">
+        <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-blue-900 p-8 text-white shadow-xl shadow-blue-900/20">
           <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-orange-400/30 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-blue-400/30 blur-3xl" />
 
           <div className="relative flex flex-wrap items-end justify-between gap-8">
             <div className="max-w-lg">
@@ -110,9 +110,7 @@ export function AdminDashboardPage() {
                 Create a test, invite your team, or check how your takers are doing.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
-                <Button variant="accent" onClick={() => setShowCreate(true)}>
-                  Create a test
-                </Button>
+                <Button onClick={() => setShowCreate(true)}>Create a test</Button>
                 <Link
                   className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-medium backdrop-blur transition hover:bg-white/20"
                   to="/admin/analytics"
