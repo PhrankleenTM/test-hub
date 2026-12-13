@@ -125,7 +125,7 @@ You need three pieces: the database (already on Neon), the API (Render) and the 
 2. Settings:
    - Root Directory: `server`
    - Runtime: Node
-   - Build Command: `npm install && npm run build`
+   - Build Command: `npm install --include=dev && npm run build`
    - Start Command: `npm start`
    - Health Check Path: `/api/health`
 3. Add environment variables:
