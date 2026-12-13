@@ -332,6 +332,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 
 ## 14. Change Log
 
+### 2026-12-13 Dashboard and design system upgrade
+- What changed: Applied the ui-ux-pro-max recommended direction to the dashboard and shared UI. Gradient hero with glass stat cards, an orange accent CTA, quick action tiles and richer test cards. Charts now use gradient area and bar fills with cleaner axes and tooltips. Sticky glass headers, plus button and input hover states.
+- Files touched: `client/src/{index.css, components/{ui/{Button,Input}, layout/AdminLayout}, pages/admin/{AdminDashboardPage,AnalyticsPage}, pages/taker/TakerProgressPage}`.
+- Approved by owner: yes
+
 ### 2026-12-13 UI optimization with the ui-ux-pro-max skill
 - What changed: Added Plus Jakarta Sans, a global visible focus ring, pointer cursors for buttons, 44px touch targets on mobile, reduced-motion support, an accessible submit dialog (role, Escape, autofocus), a skip link, and image display in the taker question and options. Lazy-loaded the heavy pages, which cut the main bundle from about 1 MB to 438 KB.
 - Files touched: `client/src/{index.css, App.tsx, components/{ui/{Button,icons}.tsx, layout/AdminLayout.tsx, test/{QuestionCard,OptionList}.tsx}, pages/taker/TakeTestPage.tsx}`.

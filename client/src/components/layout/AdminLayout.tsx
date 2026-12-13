@@ -48,7 +48,7 @@ export function AdminLayout() {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 transform border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-30 w-64 transform border-r border-slate-200/70 bg-white/85 backdrop-blur transition-transform lg:static lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -87,7 +87,7 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200/60 bg-white/80 px-4 py-3 backdrop-blur lg:hidden">
           <button
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
             onClick={() => setOpen(true)}
