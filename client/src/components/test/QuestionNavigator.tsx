@@ -50,19 +50,30 @@ export function QuestionNavigator({
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-1.5 text-xs text-slate-500">
-        <p className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-green-400" /> Answered
-        </p>
-        <p className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Flagged
-        </p>
-        <p className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full border border-slate-300" /> Not answered
-        </p>
-        <p className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Current
-        </p>
+      <div className="mt-4 flex items-center justify-between text-xs">
+        <span className="font-medium text-slate-700">Legend</span>
+        <span className="text-slate-500">
+          {answered} answered . {questions.length - answered} left
+        </span>
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-600">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-green-400 bg-green-50" />
+          Answered
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-amber-300 bg-amber-50" />
+          Flagged
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-slate-300 bg-white" />
+          Not answered
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
+          <span className="h-2.5 w-2.5 rounded-[3px] border-2 border-primary bg-white" />
+          Current
+        </span>
       </div>
     </div>
   );
