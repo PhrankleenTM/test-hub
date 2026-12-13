@@ -138,8 +138,29 @@ export function AccountDashboardPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="text-2xl font-semibold tracking-tight">Your account</h1>
-        <p className="text-slate-500">One login for every workspace you belong to.</p>
+        <div className="relative overflow-hidden rounded-2xl bg-slate-900 p-6 text-white">
+          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/40 blur-3xl" />
+          <div className="relative flex flex-wrap items-center gap-4">
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt=""
+                className="h-14 w-14 rounded-full object-cover ring-2 ring-white/20"
+              />
+            ) : (
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-lg font-semibold">
+                {initials}
+              </span>
+            )}
+            <div>
+              <p className="text-sm text-slate-300">Your account</p>
+              <h1 className="text-2xl font-semibold tracking-tight">{user?.fullName}</h1>
+              <p className="text-sm text-slate-300">
+                {memberships.length} workspace{memberships.length === 1 ? '' : 's'}
+              </p>
+            </div>
+          </div>
+        </div>
 
         {error && <div className="mt-4"><ErrorMessage message={error} /></div>}
         {notice && <p className="mt-4 text-sm text-green-700">{notice}</p>}

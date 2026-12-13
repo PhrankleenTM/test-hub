@@ -28,6 +28,8 @@ export function AdminDashboardPage() {
   const [createError, setCreateError] = useState('');
 
   const link = `${window.location.origin}/w/${workspace?.slug}`;
+  const published = tests.filter((test) => test.status === 'published').length;
+  const attempts = tests.reduce((sum, test) => sum + (test.attemptCount ?? 0), 0);
 
   async function loadTests() {
     setLoading(true);
@@ -68,8 +70,24 @@ export function AdminDashboardPage() {
     <div className="min-h-screen bg-slate-50">
 
       <main className="mx-auto max-w-6xl px-6 py-10">
-        <h1 className="text-2xl font-semibold tracking-tight">Admin dashboard</h1>
-        <p className="text-slate-500">Welcome back, {user?.fullName}</p>
+        <div className="relative overflow-hidden rounded-2xl bg-slate-900 p-6 text-white">
+          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/40 blur-3xl" />
+          <p className="text-sm text-slate-300">
+            {new Date().toLocaleDateString(undefined, {
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
+            })}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+            Welcome back, {user?.fullName.split(' ')[0]}
+          </h1>
+          <div className="mt-5 flex flex-wrap gap-2 text-sm">
+            <span className="rounded-full bg-white/10 px-3 py-1">{tests.length} tests</span>
+            <span className="rounded-full bg-white/10 px-3 py-1">{published} published</span>
+            <span className="rounded-full bg-white/10 px-3 py-1">{attempts} attempts</span>
+          </div>
+        </div>
         <VerifyBanner />
 
         <Card className="mt-6">

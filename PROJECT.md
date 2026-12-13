@@ -332,6 +332,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 
 ## 14. Change Log
 
+### 2026-12-13 Landing page and auth redesign
+- What changed: The landing page now reflects the logged in state (Go to dashboard instead of feeling logged out), and has a richer hero with a product preview, feature grid, how it works, and a call to action. Auth pages got a branded side panel. Admin and account dashboards got greeting banners.
+- Files touched: `client/src/{pages/public/LandingPage.tsx, components/layout/AuthLayout.tsx, components/ui/icons.tsx, pages/admin/AdminDashboardPage.tsx, pages/AccountDashboardPage.tsx, index.css}`.
+- Approved by owner: yes
+
 ### 2026-12-13 Payments switched off for the demo
 - What changed: Added the `PAYMENTS_ENABLED` flag. When off, every workspace uses an unlimited demo plan, priced tests start without payment, and the payment UI is hidden.
 - Files touched: `server/src/{config.ts, services/planLimits.ts, routes/{attempts,payments,billing,auth,team}.routes.ts}`, `client/src/{types/index.ts, context/AuthContext.tsx, api/team.api.ts, components/{layout,admin}/*, pages/*}`, `.env.example`.
