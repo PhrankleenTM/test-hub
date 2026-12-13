@@ -135,3 +135,25 @@ export function CloseIcon({ className = 'h-5 w-5' }: IconProps) {
 export function ChevronDownIcon({ className = 'h-4 w-4' }: IconProps) {
   return svg(className, <path d="m6 9 6 6 6-6" />);
 }
+
+export function LockIcon({ className = 'h-5 w-5' }: IconProps) {
+  return svg(
+    className,
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      <path d="M12 15v2" />
+    </>
+  );
+}
+
+export function UnlockIcon({ className = 'h-5 w-5' }: IconProps) {
+  return svg(
+    className,
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 7.5-2" />
+      <path d="M12 15v2" />
+    </>
+  );
+}
