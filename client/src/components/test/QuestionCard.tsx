@@ -25,16 +25,16 @@ export function QuestionCard({
 
   return (
     <div>
-      <div className="flex items-center justify-between text-sm text-slate-500">
-        <span>
+      <div className="flex items-center justify-between">
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
           Question {index + 1} of {total}
         </span>
-        <span>
+        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-primary">
           {question.marks} mark{question.marks === 1 ? '' : 's'}
         </span>
       </div>
 
-      <h2 className="mt-3 whitespace-pre-wrap text-lg font-medium text-slate-900">
+      <h2 className="mt-5 whitespace-pre-wrap text-xl font-semibold leading-relaxed text-slate-900 sm:text-2xl">
         {question.questionText}
       </h2>
 
@@ -42,16 +42,16 @@ export function QuestionCard({
         <img
           src={question.imageUrl}
           alt="Question illustration"
-          className="mt-3 max-h-64 rounded-xl border border-slate-200 object-contain"
+          className="mt-4 max-h-64 rounded-xl border border-slate-200 object-contain"
         />
       )}
 
-      <div className="mt-5">
+      <div className="mt-6">
         {question.type === 'theory' ? (
           <>
             <textarea
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-primary focus:outline-none"
-              rows={8}
+              className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-slate-800 outline-none transition hover:border-slate-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
+              rows={9}
               value={textAnswer}
               placeholder="Write your answer here..."
               onChange={(event) => onTextChange(event.target.value)}

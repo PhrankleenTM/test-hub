@@ -17,40 +17,51 @@ export function QuestionNavigator({
   onJump,
 }: Props) {
   function colour(question: AttemptQuestion) {
-    if (flaggedIds.has(question.id)) return 'border-orange-400 bg-orange-50 text-orange-700';
-    if (answeredIds.has(question.id)) return 'border-green-500 bg-green-50 text-green-700';
-    return 'border-slate-300 bg-white text-slate-600';
+    if (flaggedIds.has(question.id)) return 'border-amber-300 bg-amber-50 text-amber-700';
+    if (answeredIds.has(question.id)) return 'border-green-400 bg-green-50 text-green-700';
+    return 'border-slate-200 bg-white text-slate-500 hover:border-slate-300';
   }
+
+  const answered = questions.filter((question) => answeredIds.has(question.id)).length;
 
   return (
     <div>
-      <p className="mb-2 text-sm font-medium text-slate-700">Questions</p>
-      <div className="grid grid-cols-6 gap-2 sm:grid-cols-5">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold text-slate-800">Questions</p>
+        <p className="text-xs text-slate-500">
+          {answered}/{questions.length} answered
+        </p>
+      </div>
+
+      <div className="mt-3 grid grid-cols-6 gap-1.5 sm:grid-cols-5">
         {questions.map((question, index) => (
           <button
             key={question.id}
             type="button"
-            className={`rounded-lg border px-2 py-1.5 text-sm ${colour(question)} ${
-              index === currentIndex ? 'ring-2 ring-primary' : ''
-            }`}
+            aria-label={`Question ${index + 1}`}
+            aria-current={index === currentIndex ? 'step' : undefined}
+            className={`flex h-9 items-center justify-center rounded-lg border text-sm font-medium transition ${colour(
+              question
+            )} ${index === currentIndex ? 'ring-2 ring-primary ring-offset-1' : ''}`}
             onClick={() => onJump(index)}
           >
             {index + 1}
           </button>
         ))}
       </div>
-      <div className="mt-3 space-y-1 text-xs text-slate-500">
-        <p>
-          <span className="mr-1 inline-block h-2 w-2 rounded-full bg-green-500" />
-          Answered
+
+      <div className="mt-4 grid grid-cols-2 gap-1.5 text-xs text-slate-500">
+        <p className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-green-400" /> Answered
         </p>
-        <p>
-          <span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange-400" />
-          Flagged
+        <p className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Flagged
         </p>
-        <p>
-          <span className="mr-1 inline-block h-2 w-2 rounded-full border border-slate-300" />
-          Not answered
+        <p className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full border border-slate-300" /> Not answered
+        </p>
+        <p className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Current
         </p>
       </div>
     </div>

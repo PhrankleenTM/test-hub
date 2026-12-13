@@ -201,17 +201,17 @@ export function TakeTestPage() {
         onExit={() => recordViolation('fullscreen_exit')}
       />
 
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white px-4 py-3">
+      <header className="sticky top-0 z-10 border-b border-slate-200/60 bg-white/85 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate font-semibold">{attempt.test.title}</p>
+            <p className="truncate font-semibold text-slate-900">{attempt.test.title}</p>
             <p className="text-xs text-slate-500">
               {saveStatus === 'saving' && 'Saving...'}
               {saveStatus === 'saved' && 'Saved'}
               {saveStatus === 'error' && 'Not saved, retrying...'}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <TimerBar
               secondsLeft={serverSeconds}
               totalSeconds={totalSeconds}
@@ -219,7 +219,7 @@ export function TakeTestPage() {
               onTimeUp={handleSubmit}
             />
             <button
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-white"
+              className="min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-white transition hover:bg-blue-800 sm:min-h-10"
               onClick={() => setConfirmOpen(true)}
             >
               Submit
@@ -228,12 +228,19 @@ export function TakeTestPage() {
         </div>
 
         {tabWarning > 0 && (
-          <p className="mx-auto mt-2 max-w-5xl rounded bg-orange-50 px-3 py-1 text-xs text-orange-700">
+          <p className="mx-auto mt-2 max-w-5xl rounded-lg bg-orange-50 px-3 py-1.5 text-xs text-orange-700">
             Leaving the test page is recorded. Warnings: {tabWarning}
           </p>
         )}
         <div className="mx-auto max-w-5xl">
           <ViolationBanner count={violationCount} max={attempt.test.maxViolations} />
+        </div>
+
+        <div className="mx-auto mt-2 h-1 max-w-5xl overflow-hidden rounded-full bg-slate-200">
+          <div
+            className="h-full rounded-full bg-primary transition-all"
+            style={{ width: `${(answeredIds.size / attempt.questions.length) * 100}%` }}
+          />
         </div>
       </header>
       <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 lg:grid-cols-[1fr_260px]">
@@ -266,19 +273,19 @@ export function TakeTestPage() {
             }}
           />
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
             <button
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
               onClick={() => setCurrentIndex((index) => index - 1)}
               disabled={currentIndex === 0}
             >
               Previous
             </button>
             <button
-              className={`rounded-lg border px-4 py-2 text-sm ${
+              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-medium transition ${
                 flagged.has(question.id)
-                  ? 'border-orange-400 bg-orange-50 text-orange-700'
-                  : 'border-slate-300'
+                  ? 'border-amber-300 bg-amber-50 text-amber-700'
+                  : 'border-slate-300 text-slate-600 hover:bg-slate-50'
               }`}
               onClick={() =>
                 setFlagged((current) => {
@@ -292,7 +299,7 @@ export function TakeTestPage() {
               {flagged.has(question.id) ? 'Unflag' : 'Flag for review'}
             </button>
             <button
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-white transition hover:bg-blue-800 disabled:opacity-40"
               onClick={() => setCurrentIndex((index) => index + 1)}
               disabled={currentIndex === attempt.questions.length - 1}
             >

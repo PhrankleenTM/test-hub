@@ -332,6 +332,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 
 ## 14. Change Log
 
+### 2026-12-13 Full visual pass on taker screens
+- What changed: Redesigned the test-taking screen (progress bar, timer pill, lettered options, larger question text, clearer actions), the instructions page (gradient header, meta tiles, badges) and the taker test cards. Added scroll padding for sticky headers and kept keyboard focus visible.
+- Files touched: `client/src/{index.css, components/test/{TimerBar,OptionList,QuestionCard,QuestionNavigator}.tsx, pages/taker/{TakeTestPage,TestInstructionsPage,TakerDashboardPage}.tsx}`.
+- Approved by owner: yes
+
 ### 2026-12-13 Dashboard and design system upgrade
 - What changed: Applied the ui-ux-pro-max recommended direction to the dashboard and shared UI. Gradient hero with glass stat cards, an orange accent CTA, quick action tiles and richer test cards. Charts now use gradient area and bar fills with cleaner axes and tooltips. Sticky glass headers, plus button and input hover states.
 - Files touched: `client/src/{index.css, components/{ui/{Button,Input}, layout/AdminLayout}, pages/admin/{AdminDashboardPage,AnalyticsPage}, pages/taker/TakerProgressPage}`.

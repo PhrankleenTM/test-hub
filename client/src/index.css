@@ -11,6 +11,7 @@
 html {
   background-color: var(--color-slate-50);
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
