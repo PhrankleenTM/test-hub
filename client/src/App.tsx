@@ -1,4 +1,5 @@
 // all routes
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { AdminLayout } from './components/layout/AdminLayout';
@@ -27,22 +28,31 @@ import { BrandingPage } from './pages/admin/BrandingPage';
 import { BillingPage } from './pages/admin/BillingPage';
 import { BillingCallbackPage } from './pages/admin/BillingCallbackPage';
 import { EarningsPage } from './pages/admin/EarningsPage';
-import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { TakerDashboardPage } from './pages/taker/TakerDashboardPage';
 import { TestInstructionsPage } from './pages/taker/TestInstructionsPage';
-import { TakeTestPage } from './pages/taker/TakeTestPage';
 import { ResultPage } from './pages/taker/ResultPage';
 import { PayForTestPage } from './pages/taker/PayForTestPage';
 import { PaymentCallbackPage } from './pages/taker/PaymentCallbackPage';
 import { CameraCheckPage } from './pages/taker/CameraCheckPage';
-import { TakerProgressPage } from './pages/taker/TakerProgressPage';
 import { VerifyCertificatePage } from './pages/public/VerifyCertificatePage';
 import { ProctoringReviewPage } from './pages/admin/ProctoringReviewPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
+// heavy pages load only when opened
+const AnalyticsPage = lazy(() =>
+  import('./pages/admin/AnalyticsPage').then((module) => ({ default: module.AnalyticsPage }))
+);
+const TakeTestPage = lazy(() =>
+  import('./pages/taker/TakeTestPage').then((module) => ({ default: module.TakeTestPage }))
+);
+const TakerProgressPage = lazy(() =>
+  import('./pages/taker/TakerProgressPage').then((module) => ({ default: module.TakerProgressPage }))
+);
+
 function App() {
   return (
-    <Routes>
+    <Suspense fallback={<div className="p-8 text-center text-slate-500">Loading...</div>}>
+      <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/admin/signup" element={<AdminSignupPage />} />
       <Route path="/login" element={<AdminLoginPage />} />
@@ -95,7 +105,8 @@ function App() {
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }
 

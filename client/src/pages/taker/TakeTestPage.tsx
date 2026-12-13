@@ -139,6 +139,16 @@ export function TakeTestPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
+  // close the confirm box with escape
+  useEffect(() => {
+    if (!confirmOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setConfirmOpen(false);
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [confirmOpen]);
+
   async function handleSubmit() {
     if (submittedRef.current) return;
     submittedRef.current = true;
@@ -315,9 +325,14 @@ export function TakeTestPage() {
       </main>
 
       {confirmOpen && (
-        <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 px-4">
+        <div
+          className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="submit-title"
+        >
           <div className="w-full max-w-sm rounded-xl bg-white p-6">
-            <h2 className="text-lg font-semibold">Submit test?</h2>
+            <h2 id="submit-title" className="text-lg font-semibold">Submit test?</h2>
             <p className="mt-2 text-sm text-slate-600">
               {unansweredCount === 0
                 ? 'All questions are answered.'
@@ -329,6 +344,7 @@ export function TakeTestPage() {
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
                 onClick={() => setConfirmOpen(false)}
                 disabled={submitting}
+                autoFocus
               >
                 Cancel
               </button>

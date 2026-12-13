@@ -332,6 +332,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 
 ## 14. Change Log
 
+### 2026-12-13 UI optimization with the ui-ux-pro-max skill
+- What changed: Added Plus Jakarta Sans, a global visible focus ring, pointer cursors for buttons, 44px touch targets on mobile, reduced-motion support, an accessible submit dialog (role, Escape, autofocus), a skip link, and image display in the taker question and options. Lazy-loaded the heavy pages, which cut the main bundle from about 1 MB to 438 KB.
+- Files touched: `client/src/{index.css, App.tsx, components/{ui/{Button,icons}.tsx, layout/AdminLayout.tsx, test/{QuestionCard,OptionList}.tsx}, pages/taker/TakeTestPage.tsx}`.
+- Approved by owner: yes
+
 ### 2026-12-13 Landing page and auth redesign
 - What changed: The landing page now reflects the logged in state (Go to dashboard instead of feeling logged out), and has a richer hero with a product preview, feature grid, how it works, and a call to action. Auth pages got a branded side panel. Admin and account dashboards got greeting banners.
 - Files touched: `client/src/{pages/public/LandingPage.tsx, components/layout/AuthLayout.tsx, components/ui/icons.tsx, pages/admin/AdminDashboardPage.tsx, pages/AccountDashboardPage.tsx, index.css}`.

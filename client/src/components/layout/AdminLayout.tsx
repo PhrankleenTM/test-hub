@@ -28,12 +28,18 @@ export function AdminLayout() {
   const isOwner = user?.role === 'owner';
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `block rounded-xl px-3 py-2 text-sm font-medium ${
+    `flex min-h-11 items-center rounded-xl px-3 text-sm font-medium ${
       isActive ? 'bg-blue-50 text-primary' : 'text-slate-600 hover:bg-slate-100'
     }`;
 
   return (
     <div className="min-h-screen bg-slate-50 lg:flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow"
+      >
+        Skip to content
+      </a>
       {open && (
         <div
           className="fixed inset-0 z-20 bg-black/30 lg:hidden"
@@ -71,7 +77,7 @@ export function AdminLayout() {
               Account
             </Link>
             <button
-              className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100"
+              className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-slate-600 hover:bg-slate-100"
               onClick={logout}
             >
               Log out
@@ -91,7 +97,7 @@ export function AdminLayout() {
           <span className="font-semibold">TestHub</span>
         </header>
 
-        <main className="min-w-0 flex-1">
+        <main id="main-content" className="min-w-0 flex-1">
           <Outlet />
         </main>
       </div>

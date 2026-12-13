@@ -1,12 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
   --color-primary: #1d4ed8;
   --color-primary-dark: #1e3a8a;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
   background-color: var(--color-slate-50);
+  scroll-behavior: smooth;
 }
 
 body {
@@ -16,17 +19,50 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
+/* tailwind 4 resets button cursors */
+button:not(:disabled),
+[role='button'] {
+  cursor: pointer;
+}
+
+a {
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+/* always show a keyboard focus ring */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* motion only when the user allows it */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .animate-fade-up {
+    animation: fade-up 0.55s ease-out both;
   }
 }
 
-.animate-fade-up {
-  animation: fade-up 0.55s ease-out both;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

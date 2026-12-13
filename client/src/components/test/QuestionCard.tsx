@@ -38,6 +38,14 @@ export function QuestionCard({
         {question.questionText}
       </h2>
 
+      {question.imageUrl && (
+        <img
+          src={question.imageUrl}
+          alt="Question illustration"
+          className="mt-3 max-h-64 rounded-xl border border-slate-200 object-contain"
+        />
+      )}
+
       <div className="mt-5">
         {question.type === 'theory' ? (
           <>

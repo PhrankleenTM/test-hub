@@ -39,7 +39,16 @@ export function OptionList({ question, selectedIds, onChange }: Props) {
               checked={checked}
               onChange={() => toggle(option.id)}
             />
-            <span>{option.optionText}</span>
+            <span className="min-w-0 flex-1">
+              <span>{option.optionText}</span>
+              {option.imageUrl && (
+                <img
+                  src={option.imageUrl}
+                  alt=""
+                  className="mt-1 max-h-32 rounded-lg border border-slate-200 object-contain"
+                />
+              )}
+            </span>
           </label>
         );
       })}
