@@ -1,11 +1,11 @@
 // public workspace lookup and owner branding
 import { Router } from 'express';
 import { pool, query } from '../db';
-import { config } from '../config';
 import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
 import { brandingSchema, validate } from '../utils/validators';
+import { authCookieOptions } from './auth.routes';
 
 export const workspaceRouter = Router();
 export const adminWorkspaceRouter = Router();
@@ -102,10 +102,6 @@ adminWorkspaceRouter.delete('/', async (req, res) => {
     client.release();
   }
 
-  res.clearCookie('token', {
-    httpOnly: true,
-    sameSite: config.nodeEnv === 'production' ? 'none' : 'lax',
-    secure: config.nodeEnv === 'production',
-  });
+  res.clearCookie('token', authCookieOptions(false));
   res.json({ deleted: true });
 });

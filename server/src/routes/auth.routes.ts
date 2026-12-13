@@ -45,6 +45,17 @@ type MembershipInfo = {
   candidateId: string | null;
 };
 
+// cookie settings for same-site or cross-site use
+export function authCookieOptions(includeMaxAge = true) {
+  const crossSite = !/^http:\/\/localhost(:\d+)?$/.test(config.clientUrl);
+  return {
+    httpOnly: true,
+    sameSite: crossSite ? ('none' as const) : ('lax' as const),
+    secure: crossSite || config.nodeEnv === 'production',
+    ...(includeMaxAge ? { maxAge: COOKIE_MS } : {}),
+  };
+}
+
 // sets the login cookie with the active workspace
 export function setAuthCookie(
   res: Response,
@@ -55,13 +66,7 @@ export function setAuthCookie(
   const payload = { userId, workspaceId, role };
   const token = jwt.sign(payload, config.jwtSecret, { expiresIn: '7d' });
 
-  res.cookie(COOKIE_NAME, token, {
-    httpOnly: true,
-    // different domains in production need none
-    sameSite: config.nodeEnv === 'production' ? 'none' : 'lax',
-    secure: config.nodeEnv === 'production',
-    maxAge: COOKIE_MS,
-  });
+  res.cookie(COOKIE_NAME, token, authCookieOptions());
 }
 
 // picks workspace fields
@@ -303,11 +308,7 @@ authRouter.post('/login', async (req, res) => {
 
 // clears the login cookie
 authRouter.post('/logout', (_req, res) => {
-  res.clearCookie(COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: config.nodeEnv === 'production' ? 'none' : 'lax',
-    secure: config.nodeEnv === 'production',
-  });
+  res.clearCookie(COOKIE_NAME, authCookieOptions(false));
   res.json({ ok: true });
 });
 
