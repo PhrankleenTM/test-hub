@@ -131,3 +131,7 @@ export function CloseIcon({ className = 'h-5 w-5' }: IconProps) {
     </>
   );
 }
+
+export function ChevronDownIcon({ className = 'h-4 w-4' }: IconProps) {
+  return svg(className, <path d="m6 9 6 6 6-6" />);
+}

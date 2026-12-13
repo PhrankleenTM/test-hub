@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from '../../components/layout/Logo';
 import { VerifyBanner } from '../../components/layout/VerifyBanner';
+import { WorkspaceSwitcher } from '../../components/layout/WorkspaceSwitcher';
 import { CloseIcon, MenuIcon } from '../../components/ui/icons';
 import { naira } from '../../utils/money';
 import { useAuth } from '../../context/AuthContext';
@@ -39,11 +40,12 @@ export function TakerDashboardPage() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    setLoading(true);
     listTakerTests()
       .then(setTests)
       .catch((err) => setError(err instanceof Error ? err.message : 'Could not load tests'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [workspace?.id]);
 
   // apply the workspace colour
   useEffect(() => {
@@ -65,7 +67,7 @@ export function TakerDashboardPage() {
             <Link className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" to="/taker/progress">
               My progress
             </Link>
-            <span className="text-slate-500">{workspace?.name}</span>
+            <WorkspaceSwitcher compact />
             <button className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" onClick={logout}>
               Log out
             </button>
@@ -82,6 +84,9 @@ export function TakerDashboardPage() {
 
         {menuOpen && (
           <div className="border-t border-slate-200 bg-white px-4 py-2 sm:hidden">
+            <div className="px-1 py-2">
+              <WorkspaceSwitcher />
+            </div>
             <Link
               className="block rounded-lg px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-100"
               to="/taker/progress"
