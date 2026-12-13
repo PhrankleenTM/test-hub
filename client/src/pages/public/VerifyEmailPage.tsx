@@ -115,13 +115,6 @@ export function VerifyEmailPage() {
                 )}
                 {sent && cooldown > 0 ? ' (email sent)' : ''}
               </p>
-              {import.meta.env.DEV && (
-                <p className="text-center text-xs text-slate-400">
-                  <Link className="hover:underline" to="/dev/mail">
-                    Open the dev inbox to read the code
-                  </Link>
-                </p>
-              )}
             </>
           )}
         </div>
