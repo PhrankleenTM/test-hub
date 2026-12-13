@@ -57,7 +57,8 @@ export function setAuthCookie(
 
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    // different domains in production need none
+    sameSite: config.nodeEnv === 'production' ? 'none' : 'lax',
     secure: config.nodeEnv === 'production',
     maxAge: COOKIE_MS,
   });
@@ -302,7 +303,11 @@ authRouter.post('/login', async (req, res) => {
 
 // clears the login cookie
 authRouter.post('/logout', (_req, res) => {
-  res.clearCookie(COOKIE_NAME);
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: config.nodeEnv === 'production' ? 'none' : 'lax',
+    secure: config.nodeEnv === 'production',
+  });
   res.json({ ok: true });
 });
 

@@ -30,6 +30,9 @@ import { errorHandler } from './middleware/errorHandler';
 
 export const app = express();
 
+// Render and other hosts sit behind a proxy
+app.set('trust proxy', 1);
+
 app.use(helmet());
 app.use(cors({ origin: config.clientUrl, credentials: true }));
 

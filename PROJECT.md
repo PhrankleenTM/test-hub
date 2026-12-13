@@ -335,6 +335,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 
 ## 14. Change Log
 
+### 2026-12-13 Deployment preparation
+- What changed: Added Vercel SPA rewrites, a Render blueprint and a deployment guide. Cookies switch to cross-site in production and Express trusts the host proxy, which Vercel plus Render needs.
+- Files touched: `client/vercel.json`, `render.yaml`, `README.md`, `server/src/{app.ts, routes/{auth,workspace}.routes.ts}`.
+- Approved by owner: yes
+
 ### 2026-12-13 Closing the MVP gaps
 - What changed: Added the missing notification emails, the admin test preview, workspace deletion (with the foreign key handled), access-code rate limiting, and question and option images in the taker review and admin grading pages. Payment screens and routes are now hidden entirely when `PAYMENTS_ENABLED` is false.
 - Files touched: `server/src/{routes/{attempts,results,workspace}.routes.ts, services/{attemptService,subscriptions}.ts, emails/{welcome,resultReleased,attemptToGrade,paymentReceipt}.ts}`, `client/src/{App.tsx, types/index.ts, api/auth.api.ts, pages/{admin/{PreviewTestPage,BrandingPage,GradeAttemptPage},taker/ResultPage,AccountDashboardPage}}`.

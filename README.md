@@ -107,6 +107,49 @@ npm run setup:mediapipe
 
 The client has a web app manifest and a service worker that caches only static files, never API responses or test questions. In a production build (`npm run build` then `npm run preview`) you can install it from the browser menu on desktop or phone.
 
+## Deployment
+
+You need three pieces: the database (already on Neon), the API (Render) and the client (Vercel). Push the repo to GitHub first.
+
+### Front end on Vercel
+
+1. In Vercel, choose Add New, then Project, and import your GitHub repo.
+2. Set Root Directory to `client`. Vercel detects Vite.
+3. Add an environment variable `VITE_API_URL` with your Render API URL plus `/api`, for example `https://testhub-api.onrender.com/api`.
+4. Deploy. `client/vercel.json` rewrites every route to `index.html`, so refreshing a page like `/admin/tests/...` works.
+5. Note the Vercel URL, for example `https://testhub.vercel.app`.
+
+### API on Render
+
+1. In Render, choose New, then Web Service, and connect the same repo.
+2. Settings:
+   - Root Directory: `server`
+   - Runtime: Node
+   - Build Command: `npm install && npm run build`
+   - Start Command: `npm start`
+   - Health Check Path: `/api/health`
+3. Add environment variables:
+   - `NODE_ENV=production`
+   - `DATABASE_URL` (copy from Neon)
+   - `JWT_SECRET` (a long random string)
+   - `CLIENT_URL=https://your-app.vercel.app`
+   - `APP_URL=https://your-app.vercel.app`
+   - `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS`
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+   - `PAYMENTS_ENABLED=false`
+   - `SNAPSHOT_RETENTION_DAYS=90`
+4. Create the service. Render gives you `https://testhub-api.onrender.com`.
+5. Put that URL into `VITE_API_URL` on Vercel (with `/api`) and redeploy the client.
+
+A `render.yaml` blueprint is included, so Render can also read the service settings from the repo.
+
+Important notes:
+- Use a paid always-on instance if you need the daily jobs and the webhook to run reliably. The free plan sleeps after inactivity and wakes on the next request.
+- In production the client and API are on different domains, so the server uses `SameSite=None` cookies. Both sites must be HTTPS, which Vercel and Render provide.
+- Set `CLIENT_URL` exactly to the Vercel URL, otherwise the browser blocks requests (CORS).
+- The database stays on Neon. Nothing to move.
+- Later, when payments return: set `PAYMENTS_ENABLED=true`, add the Paystack keys, and set the Paystack webhook to `https://your-api.onrender.com/api/webhooks/paystack`.
+
 ## How the timer works
 
 When a taker starts a test, the server creates an attempt and sets `expires_at = now + duration` using the server clock. The browser shows a countdown, but the server is the final authority: every autosave response returns `secondsLeft`, and the browser re-syncs to that value. When the countdown reaches zero the app submits automatically. Answers sent after `expires_at` plus a 10 second grace are rejected, and the attempt is auto-submitted with whatever was already saved. Changing the computer clock does not change the server deadline.
