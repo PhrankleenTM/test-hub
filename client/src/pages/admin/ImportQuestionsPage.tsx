@@ -78,7 +78,7 @@ export function ImportQuestionsPage() {
         <Card className="mt-6">
           <h2 className="font-semibold">2. Upload your file</h2>
           <input
-            className="mt-3 block text-sm text-slate-600"
+            className="mt-3 block w-full text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-blue-800"
             type="file"
             accept=".csv,.xlsx,.xls"
             onChange={(event) => {

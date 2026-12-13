@@ -69,7 +69,7 @@ export function ImageUpload({ label, value, onChange }: Props) {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           disabled={busy}
-          className="block text-sm text-slate-500"
+          className="block w-full text-sm text-slate-500 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-blue-800 disabled:opacity-50"
           onChange={handleFile}
         />
       )}
