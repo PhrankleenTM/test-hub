@@ -5,19 +5,25 @@ import { useAuth } from '../../context/AuthContext';
 import { Logo } from './Logo';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
-const navItems = [
+const navItems: {
+  to: string;
+  label: string;
+  end?: boolean;
+  ownerOnly?: boolean;
+  paymentsOnly?: boolean;
+}[] = [
   { to: '/admin', label: 'Dashboard', end: true },
   { to: '/admin/analytics', label: 'Analytics' },
   { to: '/admin/bank', label: 'Question bank' },
   { to: '/admin/takers', label: 'Test takers' },
   { to: '/admin/team', label: 'Team' },
-  { to: '/admin/billing', label: 'Billing', ownerOnly: true },
-  { to: '/admin/earnings', label: 'Earnings', ownerOnly: true },
+  { to: '/admin/billing', label: 'Billing', ownerOnly: true, paymentsOnly: true },
+  { to: '/admin/earnings', label: 'Earnings', ownerOnly: true, paymentsOnly: true },
   { to: '/admin/branding', label: 'Branding', ownerOnly: true },
 ];
 
 export function AdminLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, paymentsEnabled } = useAuth();
   const [open, setOpen] = useState(false);
   const isOwner = user?.role === 'owner';
 
@@ -52,6 +58,7 @@ export function AdminLayout() {
           <nav className="flex-1 space-y-1 px-3">
             {navItems
               .filter((item) => !item.ownerOnly || isOwner)
+              .filter((item) => !item.paymentsOnly || paymentsEnabled)
               .map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
                   {item.label}

@@ -33,6 +33,7 @@ export type AuthSession = {
   user: User;
   memberships: Membership[];
   workspace: Workspace | null;
+  paymentsEnabled: boolean;
 };
 
 export type ActivityItem = {

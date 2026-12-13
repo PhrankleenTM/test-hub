@@ -109,6 +109,7 @@ function buildSession(userRow: Row, memberships: MembershipInfo[], active?: Memb
     },
     memberships,
     workspace: active?.workspace ?? null,
+    paymentsEnabled: config.paymentsEnabled,
   };
 }
 

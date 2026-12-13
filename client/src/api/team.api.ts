@@ -22,7 +22,12 @@ export function removeMember(userId: string) {
 }
 
 export function acceptInvite(input: { token: string; fullName: string; password: string }) {
-  return api<{ user: User; workspace: Workspace; role: UserRole }>('/auth/accept-invite', {
+  return api<{
+    user: User;
+    workspace: Workspace;
+    role: UserRole;
+    paymentsEnabled: boolean;
+  }>('/auth/accept-invite', {
     method: 'POST',
     body: JSON.stringify(input),
   });

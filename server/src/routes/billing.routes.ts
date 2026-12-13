@@ -75,6 +75,10 @@ billingRouter.get('/', async (req, res) => {
 
 // starts a plan checkout
 billingRouter.post('/checkout', async (req, res) => {
+  if (!config.paymentsEnabled) {
+    throw new AppError(400, 'Payments are turned off right now');
+  }
+
   const body = validate(billingCheckoutSchema, req.body);
   const planResult = await query('SELECT * FROM plans WHERE code = $1', [body.planCode]);
   const plan = planResult.rows[0];
@@ -135,6 +139,10 @@ billingRouter.get('/banks', async (_req, res) => {
 
 // saves payout details as a paystack subaccount
 billingRouter.post('/payout-account', async (req, res) => {
+  if (!config.paymentsEnabled) {
+    throw new AppError(400, 'Payments are turned off right now');
+  }
+
   const body = validate(payoutAccountSchema, req.body);
   const workspace = await query('SELECT name FROM workspaces WHERE id = $1', [
     req.user!.workspaceId,

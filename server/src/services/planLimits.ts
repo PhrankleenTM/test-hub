@@ -1,5 +1,6 @@
 // plan limits and usage
 import { query } from '../db';
+import { config } from '../config';
 
 export type WorkspacePlan = {
   code: string;
@@ -35,8 +36,27 @@ function toPlan(row: Row): WorkspacePlan {
   };
 }
 
+// demo plan used while payments are off
+const demoPlan: WorkspacePlan = {
+  code: 'demo',
+  name: 'Demo',
+  priceMonthlyKobo: 0,
+  yearlyDiscountPercent: 0,
+  maxPublishedTests: null,
+  maxAttemptsPerMonth: null,
+  maxAdmins: null,
+  allowFullProctoring: true,
+  allowAiMarking: true,
+  allowCertificates: true,
+  allowPaidTests: true,
+};
+
 // current plan from the active subscription
 export async function getWorkspacePlan(workspaceId: string): Promise<WorkspacePlan> {
+  if (!config.paymentsEnabled) {
+    return demoPlan;
+  }
+
   const result = await query(
     `SELECT p.* FROM subscriptions s JOIN plans p ON p.code = s.plan_code
      WHERE s.workspace_id = $1 AND s.status = 'active' AND s.current_period_end > now()

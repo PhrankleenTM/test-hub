@@ -10,15 +10,16 @@ Source brief: `CBT-SaaS-MVP-PRD.md` (full scope, phased build plan) and `AGENT-C
 
 ## 2. Current Status
 
-- Stage: Building
-- Last updated: 2026-12-12
-- Last completed step: Phase 11 polish. PWA manifest and service worker (static files only), auth rate limiting, error boundary, autosave retry, seed script, README and the verification checklist.
-- Currently working on: nothing. The MVP build is complete, waiting for the owner checks.
+- Stage: Live-ish demo (payments off)
+- Last updated: 2026-12-13
+- Last completed step: Payments switched off for the demo with one flag, `PAYMENTS_ENABLED`. All workspaces get unlimited demo features and priced tests do not ask for money.
+- Currently working on: nothing, waiting for the owner checks.
 
 ## 3. Next Steps
 
-1. Owner checks in `CHECKLIST.md`: live Paystack payment, Anthropic key, webcam proctoring, phone layout, PWA install, CSV in Excel.
-2. Optional improvements later: lazy load heavy pages to shrink the bundle, workspace deletion, more UI polish.
+1. Owner checks in `CHECKLIST.md`: webcam proctoring, phone layout, PWA install, CSV in Excel, and a live AI suggestion with a key.
+2. When payments are needed, set `PAYMENTS_ENABLED=true` and add the Paystack keys. No code changes needed.
+3. Optional improvements later: lazy load heavy pages to shrink the bundle, workspace deletion, more UI polish.
 
 ## 4. Tech Stack
 
@@ -279,7 +280,7 @@ The full planned endpoint list is in the PRD (Section 8 and 13A.14).
 
 ## 9. Environment Variables
 
-Planned names only (from the PRD): `PORT`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV`, `EMAIL_FROM`, `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`, `PLATFORM_COMMISSION_PERCENT`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SNAPSHOT_RETENTION_DAYS`, `ANTHROPIC_API_KEY`, `AI_MARKING_MODEL`, `VITE_API_URL`, `VITE_CLOUDINARY_CLOUD_NAME`.
+Planned names only (from the PRD): `PORT`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV`, `EMAIL_FROM`, `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `PAYMENTS_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`, `PLATFORM_COMMISSION_PERCENT`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SNAPSHOT_RETENTION_DAYS`, `ANTHROPIC_API_KEY`, `AI_MARKING_MODEL`, `VITE_API_URL`, `VITE_CLOUDINARY_CLOUD_NAME`.
 
 ## 10. How to Run
 
@@ -314,6 +315,7 @@ App at http://localhost:5173. Build check: `npm run build`.
 - 2026-12-09: Run the entire schema (base plus extended) at once, and run it myself through the `pg` connection instead of the Neon SQL Editor.
 - 2026-12-09: Tailwind CSS v4 with the Vite plugin, primary colour `#1d4ed8` set in `client/src/index.css`.
 - 2026-12-09: TypeScript `nodenext` module resolution on the server, because TypeScript 7 removed the old `node` resolution.
+- 2026-12-13: Owner asked to switch payments off for the demonstration. Implemented as one flag, `PAYMENTS_ENABLED` (default false). When off, `getWorkspacePlan` returns an unlimited demo plan, paid tests need no purchase, and payment screens are hidden. Setting it to true restores all the existing payment code.
 - 2026-12-10: The owner asked for a more beautiful, modern and minimalist UI. Added a small design system (logo, auth layout, card, badge, spinner, empty state, button variants) and applied it to the main pages.
 - 2026-12-12: Owner changed the account model. One global account can belong to many workspaces with a different role in each. Login is global with a workspace switcher. Existing data was migrated. Taker signup with an existing email logs the person in and joins the workspace. The account dashboard shows profile, workspaces, plans, activity and password.
 
@@ -329,6 +331,11 @@ App at http://localhost:5173. Build check: `npm run build`.
 - Camera and face detection in the browser still need a real webcam test by the owner. The server side, snapshot upload and signed review were tested.
 
 ## 14. Change Log
+
+### 2026-12-13 Payments switched off for the demo
+- What changed: Added the `PAYMENTS_ENABLED` flag. When off, every workspace uses an unlimited demo plan, priced tests start without payment, and the payment UI is hidden.
+- Files touched: `server/src/{config.ts, services/planLimits.ts, routes/{attempts,payments,billing,auth,team}.routes.ts}`, `client/src/{types/index.ts, context/AuthContext.tsx, api/team.api.ts, components/{layout,admin}/*, pages/*}`, `.env.example`.
+- Approved by owner: yes
 
 ### 2026-12-12 Phase 11: polish
 - What changed: Added the PWA manifest, icons and a service worker that caches only static files, auth rate limiting, a render error boundary, automatic retry for failed autosaves, a demo seed script, README updates and `CHECKLIST.md`.

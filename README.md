@@ -44,6 +44,7 @@ SMTP_PASS=
 PAYSTACK_SECRET_KEY=
 PAYSTACK_PUBLIC_KEY=
 PLATFORM_COMMISSION_PERCENT=5
+PAYMENTS_ENABLED=false
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
@@ -55,6 +56,8 @@ AI_MARKING_MODEL=
 Every email is saved and readable in the development inbox at http://localhost:5173/dev/mail. If `SMTP_HOST` is set, it is also sent through that mail server.
 
 Paystack, Cloudinary and Anthropic are optional until you have keys. Without them checkout, image uploads and AI suggestions return a clear message. The Paystack webhook URL is `POST /api/webhooks/paystack`.
+
+`PAYMENTS_ENABLED` is the demo switch. When it is `false`, every workspace has unlimited features and priced tests need no payment. Set it to `true` (and add the Paystack keys) when you want real payments. No code changes are needed.
 
 Run it:
 

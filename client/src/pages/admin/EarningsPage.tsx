@@ -16,8 +16,10 @@ import {
 import type { Bank, BillingInfo, EarningsInfo } from '../../types';
 import { downloadCsv } from '../../utils/csv';
 import { naira } from '../../utils/money';
+import { useAuth } from '../../context/AuthContext';
 
 export function EarningsPage() {
+  const { paymentsEnabled } = useAuth();
   const [earnings, setEarnings] = useState<EarningsInfo | null>(null);
   const [billing, setBilling] = useState<BillingInfo | null>(null);
   const [banks, setBanks] = useState<Bank[]>([]);
@@ -111,6 +113,13 @@ export function EarningsPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Earnings</h1>
       <p className="text-slate-500">Money from paid tests, settled through Paystack.</p>
 
+      {!paymentsEnabled && (
+        <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+          Payments are turned off. Payouts and paid tests are hidden until they are turned back
+          on.
+        </div>
+      )}
+
       {error && <div className="mt-4"><ErrorMessage message={error} /></div>}
       {notice && <p className="mt-4 text-sm text-green-700">{notice}</p>}
 
@@ -131,7 +140,9 @@ export function EarningsPage() {
 
       <Card className="mt-6">
         <h2 className="font-semibold">Payout account</h2>
-        {billing?.payout.subaccountCode ? (
+        {!paymentsEnabled ? (
+          <p className="mt-2 text-sm text-slate-500">Payouts are off while payments are disabled.</p>
+        ) : billing?.payout.subaccountCode ? (
           <p className="mt-2 text-sm text-slate-600">
             {billing.payout.bankName} ending {billing.payout.last4}. Payouts are active.
           </p>

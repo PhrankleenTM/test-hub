@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getTakerTest } from '../../api/attempts.api';
 import { payForTest } from '../../api/payments.api';
+import { useAuth } from '../../context/AuthContext';
 import type { TakerTestInfo } from '../../types';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Spinner } from '../../components/ui/Spinner';
 import { naira } from '../../utils/money';
 
 export function PayForTestPage() {
+  const { paymentsEnabled } = useAuth();
   const { testId = '' } = useParams();
   const [test, setTest] = useState<TakerTestInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,9 +63,11 @@ export function PayForTestPage() {
           This gives you {test.maxAttempts} attempt{test.maxAttempts === 1 ? '' : 's'} at the test.
         </p>
 
-        {test.hasPaidAttempt ? (
+        {test.hasPaidAttempt || !paymentsEnabled ? (
           <p className="mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">
-            You already paid for this test.{' '}
+            {paymentsEnabled
+              ? 'You already paid for this test.'
+              : 'Payments are off, so this test is free.'}{' '}
             <Link className="font-medium underline" to={`/taker/tests/${testId}`}>
               Continue
             </Link>

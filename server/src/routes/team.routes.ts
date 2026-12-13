@@ -244,6 +244,7 @@ inviteRouter.post('/accept-invite', async (req, res) => {
       plan: workspace.plan,
     },
     role: membership.role,
+    paymentsEnabled: config.paymentsEnabled,
   });
 });
 

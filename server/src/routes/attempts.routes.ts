@@ -1,6 +1,7 @@
 // taker routes for tests and attempts
 import { Router } from 'express';
 import { pool, query } from '../db';
+import { config } from '../config';
 import { requireAuth } from '../middleware/requireAuth';
 import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
@@ -212,9 +213,9 @@ attemptsRouter.post('/tests/:testId/start', async (req, res) => {
       }
     }
 
-    // paid tests need an unused purchase
+    // paid tests need an unused purchase, unless payments are off
     let paymentId: string | null = null;
-    if (Number(test.price_kobo) > 0) {
+    if (config.paymentsEnabled && Number(test.price_kobo) > 0) {
       const paid = await client.query(
         `SELECT id FROM payments WHERE user_id = $1 AND test_id = $2 AND kind = 'test_fee'
            AND status = 'success' AND attempts_used < $3 ORDER BY paid_at LIMIT 1`,

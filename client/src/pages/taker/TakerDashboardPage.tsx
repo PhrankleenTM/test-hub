@@ -31,7 +31,7 @@ function unavailableReason(test: TakerTest) {
 }
 
 export function TakerDashboardPage() {
-  const { user, workspace, logout } = useAuth();
+  const { user, workspace, logout, paymentsEnabled } = useAuth();
   const [tests, setTests] = useState<TakerTest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -116,7 +116,7 @@ export function TakerDashboardPage() {
                 <p className="mt-1 text-sm text-slate-500">
                   Attempts: {test.attemptsUsed} of {test.maxAttempts}
                 </p>
-                {test.priceKobo > 0 && (
+                {paymentsEnabled && test.priceKobo > 0 && (
                   <p className="mt-1 text-sm text-slate-500">Price: {naira(test.priceKobo)}</p>
                 )}
 

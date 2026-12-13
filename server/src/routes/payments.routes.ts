@@ -16,6 +16,10 @@ takerPaymentsRouter.use(requireAuth, requireRole('test_taker'));
 
 // starts a checkout for a paid test
 takerPaymentsRouter.post('/tests/:testId/pay', async (req, res) => {
+  if (!config.paymentsEnabled) {
+    throw new AppError(400, 'Payments are turned off right now');
+  }
+
   const testId = validate(idSchema, req.params.testId);
   const testResult = await query(
     `SELECT * FROM tests WHERE id = $1 AND workspace_id = $2 AND status = 'published'`,

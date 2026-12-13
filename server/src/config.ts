@@ -16,6 +16,7 @@ export const config = {
   paystackSecretKey: process.env.PAYSTACK_SECRET_KEY || '',
   paystackPublicKey: process.env.PAYSTACK_PUBLIC_KEY || '',
   platformCommissionPercent: Number(process.env.PLATFORM_COMMISSION_PERCENT) || 5,
+  paymentsEnabled: process.env.PAYMENTS_ENABLED === 'true',
   snapshotRetentionDays: Number(process.env.SNAPSHOT_RETENTION_DAYS) || 90,
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
   aiMarkingModel: process.env.AI_MARKING_MODEL || '',

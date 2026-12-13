@@ -5,6 +5,7 @@ import { updateTest } from '../../api/tests.api';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { ErrorMessage } from '../ui/ErrorMessage';
+import { useAuth } from '../../context/AuthContext';
 
 type Props = {
   test: TestDetail;
@@ -20,6 +21,7 @@ function toLocalInput(value: string | null) {
 }
 
 export function TestSettingsForm({ test, onSaved }: Props) {
+  const { paymentsEnabled } = useAuth();
   const locked = test.status !== 'draft';
   const [title, setTitle] = useState(test.title);
   const [description, setDescription] = useState(test.description ?? '');
@@ -234,13 +236,15 @@ export function TestSettingsForm({ test, onSaved }: Props) {
         hint="Takers must type this before starting"
       />
 
-      <Input
-        label="Price in Naira (0 means free)"
-        type="number"
-        value={priceNaira}
-        onChange={setPriceNaira}
-        hint="Paid tests need a plan that allows them"
-      />
+      {paymentsEnabled && (
+        <Input
+          label="Price in Naira (0 means free)"
+          type="number"
+          value={priceNaira}
+          onChange={setPriceNaira}
+          hint="Paid tests need a plan that allows them"
+        />
+      )}
 
       <fieldset className="rounded-xl border border-slate-200 p-4">
         <legend className="px-1 text-sm font-medium text-slate-700">Proctoring</legend>

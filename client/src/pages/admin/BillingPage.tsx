@@ -6,10 +6,12 @@ import { Card } from '../../components/ui/Card';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Spinner } from '../../components/ui/Spinner';
 import { checkout, getBilling } from '../../api/billing.api';
+import { useAuth } from '../../context/AuthContext';
 import type { BillingInfo } from '../../types';
 import { naira } from '../../utils/money';
 
 export function BillingPage() {
+  const { paymentsEnabled } = useAuth();
   const [billing, setBilling] = useState<BillingInfo | null>(null);
   const [period, setPeriod] = useState<'monthly' | 'yearly'>('monthly');
   const [loading, setLoading] = useState(true);
@@ -53,6 +55,13 @@ export function BillingPage() {
     <div className="mx-auto max-w-5xl px-6 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
       <p className="text-slate-500">Your plan and usage for this workspace.</p>
+
+      {!paymentsEnabled && (
+        <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+          Payments are turned off. Every workspace has unlimited demo features. Set
+          `PAYMENTS_ENABLED=true` on the server to turn them back on.
+        </div>
+      )}
 
       {error && <div className="mt-4"><ErrorMessage message={error} /></div>}
 
@@ -140,7 +149,7 @@ export function BillingPage() {
                 {item.allowCertificates && <li>Certificates</li>}
                 {item.allowPaidTests && <li>Paid tests</li>}
               </ul>
-              {item.priceMonthlyKobo > 0 && !current && (
+              {item.priceMonthlyKobo > 0 && !current && paymentsEnabled && (
                 <Button
                   className="mt-4 w-full"
                   disabled={busy === item.code}

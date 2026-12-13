@@ -12,6 +12,7 @@ type AuthValue = {
   workspace: Workspace | null;
   memberships: Membership[];
   loading: boolean;
+  paymentsEnabled: boolean;
   setSession: (session: AuthSession) => void;
   switchWorkspace: (workspaceId: string) => Promise<void>;
   refresh: () => Promise<void>;
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         workspace: session?.workspace ?? null,
         memberships: session?.memberships ?? [],
         loading,
+        paymentsEnabled: session?.paymentsEnabled ?? false,
         setSession,
         switchWorkspace,
         refresh,

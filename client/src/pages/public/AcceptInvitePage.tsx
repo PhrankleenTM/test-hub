@@ -36,6 +36,7 @@ export function AcceptInvitePage() {
         memberships: [
           { workspace: data.workspace, role: data.role, candidateId: data.user.candidateId },
         ],
+        paymentsEnabled: data.paymentsEnabled,
       });
       navigate('/admin');
     } catch (err) {

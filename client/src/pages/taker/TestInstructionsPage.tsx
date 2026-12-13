@@ -6,6 +6,7 @@ import { getTakerTest, startAttempt } from '../../api/attempts.api';
 import type { TakerTestInfo } from '../../types';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { naira } from '../../utils/money';
+import { useAuth } from '../../context/AuthContext';
 
 export function TestInstructionsPage() {
   const { testId = '' } = useParams();
@@ -15,6 +16,7 @@ export function TestInstructionsPage() {
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
   const [accessCode, setAccessCode] = useState('');
+  const { paymentsEnabled } = useAuth();
 
   useEffect(() => {
     getTakerTest(testId)
@@ -108,7 +110,7 @@ export function TestInstructionsPage() {
 
         {error && <div className="mt-4"><ErrorMessage message={error} /></div>}
 
-        {test.priceKobo > 0 && !test.hasPaidAttempt && (
+        {paymentsEnabled && test.priceKobo > 0 && !test.hasPaidAttempt && (
           <Link
             className="mt-6 inline-block rounded-xl bg-primary px-5 py-2 font-medium text-white hover:bg-blue-800"
             to={`/taker/tests/${test.id}/pay`}
@@ -135,7 +137,7 @@ export function TestInstructionsPage() {
             starting ||
             !attemptsLeft ||
             (test.hasAccessCode && !accessCode) ||
-            (test.priceKobo > 0 && !test.hasPaidAttempt)
+            (paymentsEnabled && test.priceKobo > 0 && !test.hasPaidAttempt)
           }
         >
           {!attemptsLeft ? 'No attempts left' : starting ? 'Starting...' : 'Start test'}
