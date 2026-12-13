@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from '../../components/layout/Logo';
 import { VerifyBanner } from '../../components/layout/VerifyBanner';
+import { CloseIcon, MenuIcon } from '../../components/ui/icons';
 import { naira } from '../../utils/money';
 import { useAuth } from '../../context/AuthContext';
 import { listTakerTests } from '../../api/attempts.api';
@@ -35,6 +36,7 @@ export function TakerDashboardPage() {
   const [tests, setTests] = useState<TakerTest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     listTakerTests()
@@ -55,22 +57,46 @@ export function TakerDashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+      <header className="sticky top-0 z-20 border-b border-slate-200/60 bg-white/80 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <Logo to="/taker" />
-          <div className="flex items-center gap-2 text-sm">
+
+          <div className="hidden items-center gap-2 text-sm sm:flex">
             <Link className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" to="/taker/progress">
               My progress
             </Link>
-            <span className="hidden text-slate-500 sm:inline">{workspace?.name}</span>
+            <span className="text-slate-500">{workspace?.name}</span>
+            <button className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" onClick={logout}>
+              Log out
+            </button>
+          </div>
+
+          <button
+            className="rounded-lg border border-slate-300 p-2 text-slate-600 sm:hidden"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => setMenuOpen((value) => !value)}
+          >
+            {menuOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div className="border-t border-slate-200 bg-white px-4 py-2 sm:hidden">
+            <Link
+              className="block rounded-lg px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-100"
+              to="/taker/progress"
+              onClick={() => setMenuOpen(false)}
+            >
+              My progress
+            </Link>
             <button
-              className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100"
+              className="block w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100"
               onClick={logout}
             >
               Log out
             </button>
           </div>
-        </div>
+        )}
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-10">

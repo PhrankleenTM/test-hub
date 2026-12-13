@@ -121,3 +121,13 @@ export function MenuIcon({ className = 'h-5 w-5' }: IconProps) {
     </>
   );
 }
+
+export function CloseIcon({ className = 'h-5 w-5' }: IconProps) {
+  return svg(
+    className,
+    <>
+      <path d="M6 6l12 12" />
+      <path d="M18 6 6 18" />
+    </>
+  );
+}

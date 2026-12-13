@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Logo } from './Logo';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
-import { MenuIcon } from '../ui/icons';
+import { MenuIcon, CloseIcon } from '../ui/icons';
 
 const navItems: {
   to: string;
@@ -54,8 +54,15 @@ export function AdminLayout() {
         }`}
       >
         <div className="flex h-full flex-col">
-          <div className="border-b border-slate-200 px-5 py-4">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <Logo to="/admin" />
+            <button
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+              aria-label="Close menu"
+              onClick={() => setOpen(false)}
+            >
+              <CloseIcon />
+            </button>
           </div>
 
           <div className="px-4 py-4">
