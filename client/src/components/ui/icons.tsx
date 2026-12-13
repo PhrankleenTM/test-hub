@@ -110,3 +110,14 @@ export function ArrowRightIcon({ className = 'h-4 w-4' }: IconProps) {
     </>
   );
 }
+
+export function MenuIcon({ className = 'h-5 w-5' }: IconProps) {
+  return svg(
+    className,
+    <>
+      <path d="M4 7h16" />
+      <path d="M4 12h16" />
+      <path d="M4 17h16" />
+    </>
+  );
+}

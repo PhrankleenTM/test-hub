@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Logo } from './Logo';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
+import { MenuIcon } from '../ui/icons';
 
 const navItems: {
   to: string;
@@ -87,14 +88,15 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200/60 bg-white/80 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200/60 bg-white/80 px-4 py-3 backdrop-blur lg:hidden">
+          <Logo to="/admin" />
           <button
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+            className="rounded-lg border border-slate-300 p-2 text-slate-600"
+            aria-label="Open menu"
             onClick={() => setOpen(true)}
           >
-            Menu
+            <MenuIcon />
           </button>
-          <span className="font-semibold">TestHub</span>
         </header>
 
         <main id="main-content" className="min-w-0 flex-1">
